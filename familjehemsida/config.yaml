@@ -2,7 +2,7 @@ name: Familjehemsida
 version: "0.1.0"
 slug: familjehemsida
 description: Familjens egen sida – listor, reseberättelser och praktiskt.
-url: https://github.com/OWNER/familjehemsida
+url: https://github.com/richardhedstrom/familjehemsida
 arch:
   - aarch64
   - amd64
