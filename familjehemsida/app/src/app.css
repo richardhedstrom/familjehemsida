@@ -1,0 +1,110 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/inter';
+@import '@fontsource-variable/fraunces';
+
+@custom-variant dark (@media (prefers-color-scheme: dark));
+
+@theme {
+	--font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+	--font-display: 'Fraunces Variable', ui-serif, Georgia, serif;
+
+	--color-moss-50: #f1f6f2;
+	--color-moss-100: #dde9e0;
+	--color-moss-200: #bcd3c2;
+	--color-moss-300: #91b59c;
+	--color-moss-400: #659274;
+	--color-moss-500: #467659;
+	--color-moss-600: #355e46;
+	--color-moss-700: #2f5741;
+	--color-moss-800: #243f30;
+	--color-moss-900: #1d3328;
+	--color-moss-950: #0f1d16;
+
+	--color-sand-50: #fbf9f5;
+	--color-sand-100: #f5f1e8;
+	--color-sand-200: #ebe3d2;
+	--color-sand-300: #ddd0b4;
+
+	--color-ember-400: #e8955a;
+	--color-ember-500: #d97836;
+}
+
+@layer base {
+	html {
+		@apply bg-sand-50 text-stone-800 antialiased dark:bg-moss-950 dark:text-stone-200;
+		-webkit-tap-highlight-color: transparent;
+	}
+	h1,
+	h2,
+	h3 {
+		@apply font-display tracking-tight;
+	}
+	input,
+	textarea,
+	select {
+		@apply rounded-xl border border-stone-200 bg-white px-3.5 py-2.5 text-[15px] outline-none transition placeholder:text-stone-400 focus:border-moss-400 focus:ring-4 focus:ring-moss-100 dark:border-white/10 dark:bg-white/5 dark:focus:ring-moss-800;
+	}
+	input[type='checkbox'] {
+		@apply p-0;
+	}
+	label {
+		@apply text-sm font-medium text-stone-600 dark:text-stone-400;
+	}
+}
+
+@layer components {
+	.card {
+		@apply rounded-2xl border border-stone-200/70 bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_16px_-8px_rgba(0,0,0,0.08)] dark:border-white/5 dark:bg-white/[0.04];
+	}
+	.btn {
+		@apply inline-flex items-center justify-center gap-2 rounded-xl bg-moss-700 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-moss-800 active:scale-[0.98] disabled:opacity-50 dark:bg-moss-500 dark:hover:bg-moss-400;
+	}
+	.btn-ghost {
+		@apply inline-flex items-center justify-center gap-2 rounded-xl px-3 py-2 text-sm font-medium text-stone-600 transition hover:bg-stone-100 active:scale-[0.98] dark:text-stone-300 dark:hover:bg-white/5;
+	}
+	.btn-danger {
+		@apply inline-flex items-center justify-center gap-2 rounded-xl px-3 py-2 text-sm font-medium text-red-600 transition hover:bg-red-50 dark:hover:bg-red-950/40;
+	}
+	.page-title {
+		@apply text-3xl font-semibold text-moss-900 sm:text-4xl dark:text-moss-100;
+	}
+	.eyebrow {
+		@apply text-xs font-semibold tracking-[0.14em] text-moss-500 uppercase;
+	}
+	.prose-story {
+		@apply text-[17px] leading-relaxed text-stone-700 dark:text-stone-300;
+	}
+	.prose-story p {
+		@apply my-4;
+	}
+	.prose-story h2 {
+		@apply mt-10 mb-3 text-2xl font-semibold text-moss-900 dark:text-moss-100;
+	}
+	.prose-story h3 {
+		@apply mt-8 mb-2 text-xl font-semibold;
+	}
+	.prose-story a {
+		@apply font-medium text-moss-600 underline decoration-moss-300 underline-offset-2 dark:text-moss-300;
+	}
+	.prose-story ul {
+		@apply my-4 list-disc pl-6;
+	}
+	.prose-story ol {
+		@apply my-4 list-decimal pl-6;
+	}
+	.prose-story blockquote {
+		@apply my-6 border-l-4 border-moss-300 pl-4 font-display text-xl text-stone-600 italic;
+	}
+	.prose-story figure {
+		@apply my-8 -mx-4 sm:mx-0;
+	}
+	.prose-story figure img {
+		@apply w-full sm:rounded-2xl;
+	}
+	.prose-story figcaption {
+		@apply mt-2 px-4 text-center text-sm text-stone-500 sm:px-0;
+	}
+	.prose-story p:empty {
+		@apply hidden;
+	}
+}

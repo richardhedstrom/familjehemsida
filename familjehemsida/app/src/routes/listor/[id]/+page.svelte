@@ -1,0 +1,143 @@
+<script>
+	import { enhance } from '$app/forms';
+	import { ArrowLeft, Check, Trash2, CalendarDays, UserRound, MoreHorizontal, X, Pencil } from '@lucide/svelte';
+	import Avatar from '$lib/components/Avatar.svelte';
+	import { dueLabel } from '$lib/format.js';
+
+	let { data } = $props();
+	const userById = $derived(Object.fromEntries(data.users.map((u) => [u.id, u])));
+	const open = $derived(data.items.filter((i) => !i.done));
+	const done = $derived(data.items.filter((i) => i.done));
+
+	let showDetails = $state(false);
+	let showDone = $state(false);
+	let editing = $state(null);
+	let menu = $state(false);
+	let renaming = $state(false);
+	let input;
+
+	const addEnhance = ({ formElement }) => {
+		return async ({ update }) => {
+			await update();
+			formElement.reset();
+			input?.focus();
+		};
+	};
+	const tone = { late: 'bg-red-50 text-red-700 dark:bg-red-950/50 dark:text-red-300', soon: 'bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300', normal: 'bg-stone-100 text-stone-600 dark:bg-white/5 dark:text-stone-400' };
+</script>
+
+<svelte:head><title>{data.list.title} · Gundla mosse</title></svelte:head>
+
+<a href="/listor" class="btn-ghost -ml-3 mb-4"><ArrowLeft size={18} /> Listor</a>
+
+<div class="mb-6 flex items-start justify-between gap-3">
+	{#if renaming}
+		<form method="POST" action="?/rename" use:enhance={() => async ({ update }) => { await update(); renaming = false; }} class="flex flex-1 gap-2">
+			<input name="title" value={data.list.title} class="flex-1 text-xl" autofocus />
+			<button class="btn">Spara</button>
+		</form>
+	{:else}
+		<h1 class="page-title flex items-center gap-3"><span>{data.list.emoji}</span>{data.list.title}</h1>
+	{/if}
+	<div class="relative">
+		<button class="btn-ghost" aria-label="Fler val" onclick={() => (menu = !menu)}><MoreHorizontal size={20} /></button>
+		{#if menu}
+			<div class="card absolute right-0 z-20 mt-1 w-48 p-1.5">
+				<button class="btn-ghost w-full justify-start" onclick={() => { renaming = true; menu = false; }}><Pencil size={16} /> Byt namn</button>
+				<form method="POST" action="?/deleteList" use:enhance onsubmit={(e) => { if (!confirm('Ta bort hela listan?')) e.preventDefault(); }}>
+					<button class="btn-danger w-full justify-start"><Trash2 size={16} /> Ta bort listan</button>
+				</form>
+			</div>
+		{/if}
+	</div>
+</div>
+
+<!-- Lägg till -->
+<form method="POST" action="?/add" use:enhance={addEnhance} class="card mb-6 p-2">
+	<div class="flex items-center gap-2">
+		<input bind:this={input} name="text" placeholder="Lägg till…" autocomplete="off" required class="flex-1 border-0 bg-transparent shadow-none focus:ring-0 dark:bg-transparent" />
+		<button type="button" class="btn-ghost px-2.5 {showDetails ? 'text-moss-600' : ''}" aria-label="Datum och ansvarig" onclick={() => (showDetails = !showDetails)}><CalendarDays size={18} /></button>
+		<button class="btn px-3.5">Lägg till</button>
+	</div>
+	{#if showDetails}
+		<div class="flex flex-wrap gap-2 border-t border-stone-100 px-2 pt-3 pb-1 dark:border-white/5">
+			<select name="assigned_to" class="py-2 text-sm">
+				<option value="">Ingen ansvarig</option>
+				{#each data.users as u}<option value={u.id}>{u.name}</option>{/each}
+			</select>
+			<input type="date" name="due_date" class="py-2 text-sm" />
+		</div>
+	{/if}
+</form>
+
+{#snippet item(i)}
+	{@const due = dueLabel(i.due_date)}
+	{#if editing === i.id}
+		<form method="POST" action="?/edit" use:enhance={() => async ({ update }) => { await update(); editing = null; }} class="flex flex-col gap-2 p-3">
+			<input type="hidden" name="id" value={i.id} />
+			<input name="text" value={i.text} required autofocus />
+			<div class="flex flex-wrap gap-2">
+				<select name="assigned_to" class="py-2 text-sm">
+					<option value="">Ingen ansvarig</option>
+					{#each data.users as u}<option value={u.id} selected={u.id === i.assigned_to}>{u.name}</option>{/each}
+				</select>
+				<input type="date" name="due_date" value={i.due_date ?? ''} class="py-2 text-sm" />
+				<div class="ml-auto flex gap-1">
+					<button type="button" class="btn-ghost" onclick={() => (editing = null)}><X size={16} /></button>
+					<button class="btn">Spara</button>
+				</div>
+			</div>
+		</form>
+	{:else}
+		<div class="group flex items-center gap-3 px-3 py-2.5">
+			<form method="POST" action="?/toggle" use:enhance>
+				<input type="hidden" name="id" value={i.id} />
+				<button
+					aria-label={i.done ? 'Markera som ej klar' : 'Markera som klar'}
+					class="flex size-6 items-center justify-center rounded-full border-2 transition {i.done ? 'border-moss-500 bg-moss-500 text-white' : 'border-stone-300 hover:border-moss-400 dark:border-stone-600'}"
+				>
+					{#if i.done}<Check size={14} strokeWidth={3} />{/if}
+				</button>
+			</form>
+			<button class="min-w-0 flex-1 text-left" onclick={() => (editing = i.id)}>
+				<span class="block text-[15px] {i.done ? 'text-stone-400 line-through' : ''}">{i.text}</span>
+				{#if !i.done && (due || i.assigned_to)}
+					<span class="mt-1 flex items-center gap-2">
+						{#if due}<span class="rounded-md px-1.5 py-0.5 text-xs font-medium {tone[due.tone]}">{due.text}</span>{/if}
+						{#if i.assigned_to && userById[i.assigned_to]}<span class="flex items-center gap-1 text-xs text-stone-500"><UserRound size={12} />{userById[i.assigned_to].name}</span>{/if}
+					</span>
+				{/if}
+			</button>
+			{#if i.done && i.done_by && userById[i.done_by]}<Avatar user={userById[i.done_by]} size={22} />{/if}
+			{#if !i.done && i.assigned_to && userById[i.assigned_to]}<Avatar user={userById[i.assigned_to]} size={26} />{/if}
+			<form method="POST" action="?/remove" use:enhance class="opacity-0 transition group-hover:opacity-100 max-sm:opacity-60">
+				<input type="hidden" name="id" value={i.id} />
+				<button class="rounded-lg p-1.5 text-stone-400 hover:bg-red-50 hover:text-red-600" aria-label="Ta bort"><Trash2 size={16} /></button>
+			</form>
+		</div>
+	{/if}
+{/snippet}
+
+{#if open.length}
+	<div class="card divide-y divide-stone-100 dark:divide-white/5">
+		{#each open as i (i.id)}{@render item(i)}{/each}
+	</div>
+{:else}
+	<div class="card p-8 text-center text-stone-500">🎉 Allt är klart!</div>
+{/if}
+
+{#if done.length}
+	<div class="mt-6 flex items-center justify-between">
+		<button class="btn-ghost -ml-3" onclick={() => (showDone = !showDone)}>{showDone ? 'Dölj' : 'Visa'} klara ({done.length})</button>
+		{#if showDone}
+			<form method="POST" action="?/clearDone" use:enhance>
+				<button class="btn-danger text-xs">Rensa klara</button>
+			</form>
+		{/if}
+	</div>
+	{#if showDone}
+		<div class="card mt-2 divide-y divide-stone-100 opacity-80 dark:divide-white/5">
+			{#each done as i (i.id)}{@render item(i)}{/each}
+		</div>
+	{/if}
+{/if}

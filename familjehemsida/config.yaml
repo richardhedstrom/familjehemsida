@@ -1,0 +1,21 @@
+name: Familjehemsida
+version: "0.1.0"
+slug: familjehemsida
+description: Familjens egen sida – listor, reseberättelser och praktiskt.
+url: https://github.com/OWNER/familjehemsida
+arch:
+  - aarch64
+  - amd64
+init: false
+startup: application
+boot: auto
+ports:
+  3000/tcp: 3000
+ports_description:
+  3000/tcp: Webbgränssnitt (peka Cloudflare Tunnel hit)
+watchdog: http://[HOST]:[PORT:3000]/login
+backup_exclude:
+  - "*.db-wal"
+  - "*.db-shm"
+options: {}
+schema: {}

@@ -1,0 +1,97 @@
+import Database from 'better-sqlite3';
+import fs from 'node:fs';
+import path from 'node:path';
+import { env } from '$env/dynamic/private';
+
+export const DATA_DIR = path.resolve(env.DATA_DIR || './data');
+export const UPLOAD_DIR = path.join(DATA_DIR, 'uploads');
+fs.mkdirSync(UPLOAD_DIR, { recursive: true });
+
+export const db = new Database(path.join(DATA_DIR, 'familj.db'));
+db.pragma('journal_mode = WAL');
+db.pragma('foreign_keys = ON');
+db.pragma('busy_timeout = 5000');
+
+/** Migrationer körs i ordning; index = version. */
+const migrations = [
+	`
+	CREATE TABLE users (
+		id INTEGER PRIMARY KEY,
+		username TEXT NOT NULL UNIQUE COLLATE NOCASE,
+		name TEXT NOT NULL,
+		password_hash TEXT NOT NULL,
+		color TEXT NOT NULL DEFAULT '#2f5741',
+		is_admin INTEGER NOT NULL DEFAULT 0,
+		created_at INTEGER NOT NULL DEFAULT (unixepoch())
+	);
+	CREATE TABLE sessions (
+		id TEXT PRIMARY KEY,
+		user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+		expires_at INTEGER NOT NULL
+	);
+	CREATE TABLE lists (
+		id INTEGER PRIMARY KEY,
+		title TEXT NOT NULL,
+		emoji TEXT NOT NULL DEFAULT '📝',
+		created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+		created_at INTEGER NOT NULL DEFAULT (unixepoch())
+	);
+	CREATE TABLE items (
+		id INTEGER PRIMARY KEY,
+		list_id INTEGER NOT NULL REFERENCES lists(id) ON DELETE CASCADE,
+		text TEXT NOT NULL,
+		done INTEGER NOT NULL DEFAULT 0,
+		done_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+		done_at INTEGER,
+		assigned_to INTEGER REFERENCES users(id) ON DELETE SET NULL,
+		due_date TEXT,
+		created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+		created_at INTEGER NOT NULL DEFAULT (unixepoch())
+	);
+	CREATE INDEX items_list ON items(list_id);
+	CREATE TABLE stories (
+		id INTEGER PRIMARY KEY,
+		title TEXT NOT NULL,
+		place TEXT,
+		trip_date TEXT,
+		body TEXT NOT NULL DEFAULT '',
+		cover TEXT,
+		author_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+		created_at INTEGER NOT NULL DEFAULT (unixepoch()),
+		updated_at INTEGER NOT NULL DEFAULT (unixepoch())
+	);
+	CREATE TABLE images (
+		id INTEGER PRIMARY KEY,
+		file TEXT NOT NULL UNIQUE,
+		width INTEGER,
+		height INTEGER,
+		uploaded_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+		created_at INTEGER NOT NULL DEFAULT (unixepoch())
+	);
+	CREATE TABLE notes (
+		id INTEGER PRIMARY KEY,
+		title TEXT NOT NULL,
+		body TEXT NOT NULL DEFAULT '',
+		pinned INTEGER NOT NULL DEFAULT 0,
+		author_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+		updated_at INTEGER NOT NULL DEFAULT (unixepoch())
+	);
+	CREATE TABLE links (
+		id INTEGER PRIMARY KEY,
+		title TEXT NOT NULL,
+		url TEXT NOT NULL,
+		category TEXT NOT NULL DEFAULT 'Övrigt',
+		description TEXT,
+		added_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+		created_at INTEGER NOT NULL DEFAULT (unixepoch())
+	);
+	`
+];
+
+const version = db.pragma('user_version', { simple: true });
+for (let v = version; v < migrations.length; v++) {
+	db.transaction(() => {
+		db.exec(migrations[v]);
+		db.pragma(`user_version = ${v + 1}`);
+	})();
+}

@@ -1,0 +1,26 @@
+import { db } from '$lib/server/db.js';
+
+export function load({ locals }) {
+	const mine = db
+		.prepare(
+			`SELECT i.*, l.title AS list_title, l.emoji FROM items i JOIN lists l ON l.id = i.list_id
+			 WHERE i.done = 0 AND (i.assigned_to = ? OR (i.due_date IS NOT NULL AND i.due_date <= date('now', '+7 days')))
+			 ORDER BY i.due_date IS NULL, i.due_date, i.created_at LIMIT 12`
+		)
+		.all(locals.user.id);
+	const stories = db
+		.prepare(
+			`SELECT s.id, s.title, s.place, s.trip_date, s.cover, s.created_at, substr(s.body,1,400) AS excerpt, u.name AS author_name
+			 FROM stories s LEFT JOIN users u ON u.id = s.author_id ORDER BY s.created_at DESC LIMIT 3`
+		)
+		.all();
+	const pinned = db.prepare('SELECT id, title FROM notes WHERE pinned = 1 ORDER BY updated_at DESC LIMIT 6').all();
+	const lists = db
+		.prepare(
+			`SELECT l.id, l.title, l.emoji, COUNT(i.id) - COALESCE(SUM(i.done),0) AS open
+			 FROM lists l LEFT JOIN items i ON i.list_id = l.id GROUP BY l.id ORDER BY open DESC LIMIT 6`
+		)
+		.all();
+	const users = db.prepare('SELECT id, name, color FROM users').all();
+	return { mine, stories, pinned, lists, users };
+}
