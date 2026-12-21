@@ -14,7 +14,7 @@ if (fs.existsSync(OPTIONS)) {
 
 const { handler } = await import('./build/handler.js');
 const port = Number(process.env.PORT ?? 3000);
-http
+const server = http
 	.createServer((req, res) => {
 		if (!req.headers['x-forwarded-proto']) req.headers['x-forwarded-proto'] = 'http';
 		handler(req, res, () => {
@@ -23,3 +23,6 @@ http
 		});
 	})
 	.listen(port, '0.0.0.0', () => console.log(`Familjehemsidan lyssnar på port ${port}`));
+
+// Avsluta snyggt när Home Assistant stoppar appen (annars dödas den efter 10 s).
+for (const sig of ['SIGTERM', 'SIGINT']) process.on(sig, () => server.close(() => process.exit(0)) && setTimeout(() => process.exit(0), 3000).unref());
