@@ -77,7 +77,7 @@
 		<a href="/hemma" class="card mb-8 flex flex-wrap items-center gap-x-6 gap-y-3 px-5 py-4 transition hover:shadow-md">
 			{#if data.weather}<div><div class="text-xs text-stone-500">Ute</div><div class="text-lg font-semibold">{Math.round(data.weather.outdoor ?? data.weather.temp)}°</div></div>{/if}
 			<div><div class="text-xs text-stone-500">Elpris nu</div><div class="text-lg font-semibold">{data.home.priceNow != null ? Math.round(data.home.priceNow * 100) + ' öre' : '–'}</div></div>
-			<div><div class="text-xs text-stone-500">El idag</div><div class="text-lg font-semibold">{Math.round(data.home.todayKr)} kr</div></div>
+			{#if data.home.todayKr != null}<div><div class="text-xs text-stone-500">El idag</div><div class="text-lg font-semibold">{Math.round(data.home.todayKr)} kr</div></div>{/if}
 			<div class="flex items-center gap-2">
 				{#each data.home.persons as p}
 					<span class="flex items-center gap-1.5 rounded-full px-2.5 py-1 text-sm {p.state === 'home' ? 'bg-moss-50 text-moss-800 dark:bg-moss-900/40 dark:text-moss-200' : 'bg-stone-100 text-stone-500 dark:bg-white/5'}"><span class="size-2 rounded-full {p.state === 'home' ? 'bg-moss-500' : 'bg-stone-300'}"></span>{p.name.split(' ')[0]}</span>

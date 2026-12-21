@@ -36,7 +36,7 @@ export async function house() {
 			available: true,
 			power: e.num(e.power),
 			todayKwh: e.num(e.today),
-			energy: energySummary(),
+			energy: energySummary(e.num(e.meter) != null),
 			persons: e.persons.map((p) => ({ name: p.attributes.friendly_name, state: p.state, picture: p.attributes.entity_picture ? null : null })),
 			cameras: e.cameras.map((s) => ({ id: s.entity_id, name: s.attributes.friendly_name, state: s.state })),
 			pump: c && {

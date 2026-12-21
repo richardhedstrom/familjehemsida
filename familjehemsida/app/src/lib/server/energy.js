@@ -52,10 +52,11 @@ async function recordMeter() {
 async function backfill() {
 	const e = await entities();
 	if (!e.meter) return;
-	const monthStart = startOfMonth().getTime() / 1000;
+	if (e.num(e.meter) == null) return; // mätaren saknas eller är otillgänglig
+	const monthStart = Math.max(startOfMonth().getTime() / 1000, parseInt(getSetting('meter_since', '0')) || 0);
 	const first = db.prepare('SELECT MIN(ts) AS t FROM energy_readings').get().t;
 	if (first && first <= monthStart + 3600) return;
-	const pts = await history(e.meter.entity_id, monthStart);
+	const pts = (await history(e.meter.entity_id, monthStart)).filter(([t]) => t >= monthStart);
 	const ins = db.prepare('INSERT OR IGNORE INTO energy_readings (ts, kwh) VALUES (?, ?)');
 	db.transaction(() => pts.forEach(([t, v]) => ins.run(t, v)))();
 }
@@ -98,7 +99,7 @@ export function costBetween(from, to) {
 	return { kr, kwh, complete: missing < 0.5 };
 }
 
-export function energySummary() {
+export function energySummary(hasMeter = true) {
 	const now = Math.floor(Date.now() / 1000);
 	const today = startOfDay().getTime() / 1000;
 	const prices = db
@@ -109,8 +110,9 @@ export function energySummary() {
 	return {
 		priceNow: cur?.kr ?? null,
 		prices,
-		today: costBetween(today, now),
-		month: costBetween(startOfMonth().getTime() / 1000, now),
+		hasMeter,
+		today: hasMeter ? costBetween(today, now) : null,
+		month: hasMeter ? costBetween(startOfMonth().getTime() / 1000, now) : null,
 		extra: EXTRA(),
 		area: AREA()
 	};

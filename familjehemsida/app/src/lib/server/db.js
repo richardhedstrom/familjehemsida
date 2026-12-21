@@ -167,6 +167,11 @@ const migrations = [
 	);
 	INSERT INTO calendars (user_id, name, url, color)
 		SELECT id, 'Privat', ical_url, color FROM users WHERE ical_url IS NOT NULL AND ical_url != '';
+	`,
+	// Mätarvärden loggade före 0.5.1 kom från fel hushåll. Radera och ignorera all HA-historik före nu.
+	`
+	DELETE FROM energy_readings;
+	INSERT OR REPLACE INTO settings (key, value) VALUES ('meter_since', CAST(strftime('%s', 'now') AS TEXT));
 	`
 ];
 

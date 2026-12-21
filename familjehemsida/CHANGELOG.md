@@ -1,5 +1,9 @@
 # Ändringar
 
+## 0.5.1
+- Effekt, förbrukning och elkostnad döljs när ingen elmätare finns i HA. Elpriset visas som förut.
+- Tidigare loggade mätarvärden raderas. De kom från fel hushåll (gamla Tibber Pulse).
+
 ## 0.5.0
 - Flera kalendrar per person, t.ex. Privat och Jobb, var och en med eget namn och egen färg. Läggs till under Familjen → Mina kalendrar.
 - Kalendern visar vilken kalender en händelse kommer från. Färgen på strecket följer kalendern.
