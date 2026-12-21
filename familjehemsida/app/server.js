@@ -5,11 +5,33 @@
 import fs from 'node:fs';
 import http from 'node:http';
 
-const OPTIONS = '/data/options.json';
+const OPTIONS = process.env.OPTIONS_FILE ?? '/data/options.json';
 if (fs.existsSync(OPTIONS)) {
 	const o = JSON.parse(fs.readFileSync(OPTIONS, 'utf8'));
 	const map = { public_url: 'PUBLIC_URL', google_client_id: 'GOOGLE_CLIENT_ID', google_client_secret: 'GOOGLE_CLIENT_SECRET' };
 	for (const [k, env] of Object.entries(map)) if (o[k]) process.env[env] = String(o[k]).trim();
+	if (o.reset_admin_password) await resetAdmin(String(o.reset_admin_password));
+}
+
+/** Nödläge: sätter nytt lösenord på alla administratörer. Töm fältet i HA efteråt. */
+async function resetAdmin(password) {
+	const Database = (await import('better-sqlite3')).default;
+	const crypto = await import('node:crypto');
+	const db = new Database(OPTIONS.replace('options.json', 'familj.db'));
+	const salt = crypto.randomBytes(16);
+	const hash = `scrypt$${salt.toString('hex')}$${crypto.scryptSync(password, salt, 64).toString('hex')}`;
+	try {
+		const admins = db.prepare("SELECT id, username FROM users WHERE role = 'admin' OR is_admin = 1").all();
+		for (const a of admins) {
+			db.prepare('UPDATE users SET password_hash = ? WHERE id = ?').run(hash, a.id);
+			db.prepare('DELETE FROM sessions WHERE user_id = ?').run(a.id);
+		}
+		console.log(`!! Lösenordet återställt för: ${admins.map((a) => a.username).join(', ')}. Töm fältet reset_admin_password och starta om appen.`);
+	} catch (e) {
+		console.log('Kunde inte återställa lösenord:', e.message);
+	} finally {
+		db.close();
+	}
 }
 
 const { handler } = await import('./build/handler.js');

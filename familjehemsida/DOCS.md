@@ -21,3 +21,4 @@ eller värdens IP).
 - **Admin / Boende** – ser allt (listor, praktiskt, skriva berättelser).
 - **Gäst** – ser startsidan, berättelser och familjen.
 Nya Google-konton utan inbjudan hamnar i kö och godkänns under *Familjen*.
+- `reset_admin_password` – nödläge om du glömt lösenordet. Fyll i ett nytt lösenord, spara och starta om appen; alla administratörer får det. Töm fältet och starta om igen efteråt.
