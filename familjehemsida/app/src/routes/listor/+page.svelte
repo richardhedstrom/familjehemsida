@@ -5,6 +5,7 @@
 	let open = $state(false);
 	const emojis = ['📝', '🏡', '🛒', '🧳', '🔧', '🌱', '🎄', '🎁', '🚗', '⛵', '🍽️', '📚'];
 	let emoji = $state('📝');
+	let kind = $state('todo');
 </script>
 
 <svelte:head><title>Listor · Gundla mosse</title></svelte:head>
@@ -25,6 +26,11 @@
 			{/each}
 		</div>
 		<input type="hidden" name="emoji" value={emoji} />
+		<input type="hidden" name="kind" value={kind} />
+		<div class="inline-flex self-start rounded-xl bg-stone-100 p-1 dark:bg-white/5">
+			<button type="button" onclick={() => (kind = 'todo')} class="rounded-lg px-3 py-1.5 text-sm font-medium transition {kind === 'todo' ? 'bg-white shadow-sm dark:bg-white/10' : 'text-stone-500'}">Att göra</button>
+			<button type="button" onclick={() => { kind = 'shopping'; if (emoji === '📝') emoji = '🛒'; }} class="rounded-lg px-3 py-1.5 text-sm font-medium transition {kind === 'shopping' ? 'bg-white shadow-sm dark:bg-white/10' : 'text-stone-500'}">Inköpslista</button>
+		</div>
 		<div class="flex gap-2">
 			<input name="title" placeholder="T.ex. Packlista Fjällen" class="flex-1" required autofocus />
 			<button class="btn">Skapa</button>

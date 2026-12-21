@@ -2,7 +2,7 @@
 	import '../app.css';
 	import { page } from '$app/state';
 	import Avatar from '$lib/components/Avatar.svelte';
-	import { House, ListChecks, BookOpen, Lightbulb, Users } from '@lucide/svelte';
+	import { House, ListChecks, BookOpen, Lightbulb, Users, CalendarDays, Gauge } from '@lucide/svelte';
 	import { isResident } from '$lib/roles.js';
 
 	let { data, children } = $props();
@@ -11,9 +11,11 @@
 		isResident(data.user)
 			? [
 					{ href: '/', label: 'Hem', icon: House },
-					{ href: '/listor', label: 'Listor', icon: ListChecks },
 					{ href: '/berattelser', label: 'Berättelser', icon: BookOpen },
-					{ href: '/praktiskt', label: 'Praktiskt', icon: Lightbulb }
+					{ href: '/listor', label: 'Listor', icon: ListChecks },
+					{ href: '/kalender', label: 'Kalender', icon: CalendarDays },
+					{ href: '/hemma', label: 'Hemma', icon: Gauge },
+					{ href: '/praktiskt', label: 'Praktiskt', icon: Lightbulb, desktopOnly: true }
 				]
 			: [
 					{ href: '/', label: 'Hem', icon: House },
@@ -21,6 +23,7 @@
 					{ href: '/familj', label: 'Familjen', icon: Users }
 				]
 	);
+	const mobileNav = $derived(nav.filter((n) => !n.desktopOnly));
 	const active = (href) => (href === '/' ? page.url.pathname === '/' : page.url.pathname.startsWith(href));
 </script>
 
@@ -77,10 +80,10 @@
 
 		<!-- Bottenmeny (mobil) -->
 		<nav class="fixed inset-x-0 bottom-0 z-30 border-t border-stone-200/70 bg-white/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-lg lg:hidden dark:border-white/5 dark:bg-moss-950/90">
-			<div class="mx-auto grid max-w-md" style="grid-template-columns:repeat({nav.length},minmax(0,1fr))">
-				{#each nav as item}
+			<div class="mx-auto grid max-w-md" style="grid-template-columns:repeat({mobileNav.length},minmax(0,1fr))">
+				{#each mobileNav as item}
 					<a href={item.href} class="flex flex-col items-center gap-1 py-2.5 text-[11px] font-medium transition {active(item.href) ? 'text-moss-700 dark:text-moss-300' : 'text-stone-500'}">
-						<span class="rounded-full px-4 py-1 transition {active(item.href) ? 'bg-moss-100 dark:bg-moss-800/60' : ''}">
+						<span class="rounded-full px-3.5 py-1 transition {active(item.href) ? 'bg-moss-100 dark:bg-moss-800/60' : ''}">
 							<item.icon size={21} strokeWidth={active(item.href) ? 2.3 : 1.9} />
 						</span>
 						{item.label}

@@ -1,5 +1,5 @@
 import { error, fail } from '@sveltejs/kit';
-import { db, setSetting } from '$lib/server/db.js';
+import { db, getSetting, setSetting } from '$lib/server/db.js';
 import { hashPassword, verifyPassword } from '$lib/server/auth.js';
 import { createInvite } from '$lib/server/invites.js';
 import { housePhotos, loginPhotoEnabled } from '$lib/server/house.js';
@@ -14,7 +14,7 @@ export function load({ locals, url }) {
 	const members = db
 		.prepare("SELECT id, username, name, color, role, email, avatar_url, last_seen, password_hash != '' AS hasPassword FROM users WHERE status = 'active' ORDER BY role = 'gast', name")
 		.all();
-	const prefs = db.prepare('SELECT notify_posts, notify_comments FROM users WHERE id = ?').get(locals.user.id);
+	const prefs = db.prepare('SELECT notify_posts, notify_comments, ical_url FROM users WHERE id = ?').get(locals.user.id);
 	const common = { members, prefs, google: googleEnabled(url), linkError: url.searchParams.get('fel') };
 	if (!locals.user.isAdmin) return common;
 	return {
@@ -25,7 +25,9 @@ export function load({ locals, url }) {
 			.all(),
 		base: baseUrl(url),
 		house: housePhotos(),
-		loginPhoto: loginPhotoEnabled()
+		loginPhoto: loginPhotoEnabled(),
+		priceArea: getSetting('price_area', 'SE3'),
+		priceExtra: getSetting('price_extra_ore', '0')
 	};
 }
 
@@ -95,6 +97,22 @@ export const actions = {
 	loginPhoto: async ({ request, locals }) => {
 		admin(locals);
 		setSetting('login_photo', (await request.formData()).get('on') ? '1' : '0');
+	},
+	calendar: async ({ request, locals }) => {
+		const url = str(await request.formData(), 'ical_url', { max: 1000 });
+		if (url && !/^(https|webcal):\/\/[^\s]+$/i.test(url)) return fail(400, { calError: 'Adressen ska börja med https:// och sluta på .ics' });
+		db.prepare('UPDATE users SET ical_url = ? WHERE id = ?').run(url || null, locals.user.id);
+		return { calOk: url ? 'Kalendern är kopplad' : 'Kalendern är bortkopplad' };
+	},
+	price: async ({ request, locals }) => {
+		admin(locals);
+		const f = await request.formData();
+		const area = ['SE1', 'SE2', 'SE3', 'SE4'].includes(f.get('area')) ? f.get('area') : 'SE3';
+		const extra = Math.max(0, Math.min(500, parseFloat(String(f.get('extra')).replace(',', '.')) || 0));
+		setSetting('price_area', area);
+		setSetting('price_extra_ore', String(extra));
+		if (area !== getSetting('price_area_loaded', area)) db.prepare('DELETE FROM spot_prices').run();
+		setSetting('price_area_loaded', area);
 	},
 	notify: async ({ request, locals }) => {
 		const f = await request.formData();

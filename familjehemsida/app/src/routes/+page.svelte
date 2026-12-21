@@ -1,5 +1,6 @@
 <script>
-	import { ArrowRight, Pin } from '@lucide/svelte';
+	import { ArrowRight, Pin, Zap, Lightbulb, CalendarDays } from '@lucide/svelte';
+	import WeatherCard from '$lib/components/WeatherCard.svelte';
 	import Avatar from '$lib/components/Avatar.svelte';
 	import Hero from '$lib/components/Hero.svelte';
 	import StoryCard from '$lib/components/StoryCard.svelte';
@@ -32,6 +33,7 @@
 </Hero>
 
 {#if data.guest}
+	{#if data.weather}<div class="mb-10"><WeatherCard w={data.weather} /></div>{/if}
 	<section class="mb-10">
 		<div class="mb-3 flex items-center justify-between">
 			<h2 class="text-2xl font-semibold">Senaste från oss</h2>
@@ -71,6 +73,19 @@
 		</div>
 	</section>
 {:else}
+	{#if data.home}
+		<a href="/hemma" class="card mb-8 flex flex-wrap items-center gap-x-6 gap-y-3 px-5 py-4 transition hover:shadow-md">
+			{#if data.weather}<div><div class="text-xs text-stone-500">Ute</div><div class="text-lg font-semibold">{Math.round(data.weather.outdoor ?? data.weather.temp)}°</div></div>{/if}
+			<div><div class="text-xs text-stone-500">Elpris nu</div><div class="text-lg font-semibold">{data.home.priceNow != null ? Math.round(data.home.priceNow * 100) + ' öre' : '–'}</div></div>
+			<div><div class="text-xs text-stone-500">El idag</div><div class="text-lg font-semibold">{Math.round(data.home.todayKr)} kr</div></div>
+			<div class="flex items-center gap-2">
+				{#each data.home.persons as p}
+					<span class="flex items-center gap-1.5 rounded-full px-2.5 py-1 text-sm {p.state === 'home' ? 'bg-moss-50 text-moss-800 dark:bg-moss-900/40 dark:text-moss-200' : 'bg-stone-100 text-stone-500 dark:bg-white/5'}"><span class="size-2 rounded-full {p.state === 'home' ? 'bg-moss-500' : 'bg-stone-300'}"></span>{p.name.split(' ')[0]}</span>
+				{/each}
+			</div>
+			<ArrowRight size={16} class="ml-auto text-stone-400" />
+		</a>
+	{/if}
 	<div class="grid gap-8 lg:grid-cols-[1fr_320px]">
 		<div class="flex flex-col gap-8">
 			<section>
@@ -120,7 +135,29 @@
 			</section>
 		</div>
 
-		<aside>
+		<aside class="flex flex-col gap-8">
+			<section>
+				<div class="mb-3 flex items-center justify-between">
+					<h2 class="text-xl font-semibold">Närmaste dagarna</h2>
+					<a href="/kalender" class="btn-ghost text-moss-600" aria-label="Kalender"><CalendarDays size={17} /></a>
+				</div>
+				{#if data.upcoming.length}
+					<div class="card divide-y divide-stone-100 dark:divide-white/5">
+						{#each data.upcoming as e}
+							<div class="flex items-center gap-3 px-4 py-2.5">
+								<span class="h-8 w-1 rounded-full" style="background:{e.whos[0].color}"></span>
+								<div class="min-w-0 flex-1">
+									<div class="truncate text-sm font-medium">{e.title}</div>
+									<div class="text-xs text-stone-500">{e.allDay ? new Date(e.start + 'T12:00:00').toLocaleDateString('sv-SE', { weekday: 'short' }) + ' · heldag' : new Date(e.start).toLocaleString('sv-SE', { weekday: 'short', hour: '2-digit', minute: '2-digit' })}</div>
+								</div>
+							</div>
+						{/each}
+					</div>
+				{:else}
+					<a href="/kalender" class="card block p-5 text-sm text-stone-500">Inget i kalendern idag eller imorgon.</a>
+				{/if}
+			</section>
+			<section>
 			<h2 class="mb-3 text-xl font-semibold">Fäst</h2>
 			{#if data.pinned.length}
 				<div class="flex flex-col gap-2">
@@ -134,6 +171,8 @@
 			{:else}
 				<a href="/praktiskt" class="card block p-5 text-sm text-stone-500">Fäst viktiga anteckningar (wifi, larmkoder, sopschema) under Praktiskt så syns de här.</a>
 			{/if}
+			<a href="/praktiskt" class="btn-ghost mt-2 justify-start text-moss-600 lg:hidden"><Lightbulb size={16} /> Allt under Praktiskt</a>
+			</section>
 		</aside>
 	</div>
 {/if}

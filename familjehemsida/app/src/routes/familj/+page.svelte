@@ -232,6 +232,33 @@
 
 		<NotifySettings prefs={data.prefs} />
 
+		{#if data.user.role !== 'gast'}
+			<form id="kalender" method="POST" action="?/calendar" use:enhance={() => async ({ update }) => update({ reset: false })} class="card flex flex-col gap-3 p-5">
+				<h2 class="text-lg font-semibold">Min kalender</h2>
+				<p class="text-xs text-stone-500">Google Kalender på datorn → ⚙ Inställningar → välj din kalender → <b>Hemlig adress i iCal-format</b>. Kopiera och klistra in här. Bara ni som bor här ser kalendern.</p>
+				<input name="ical_url" value={data.prefs.ical_url ?? ''} placeholder="https://calendar.google.com/calendar/ical/…/basic.ics" class="text-sm" />
+				{#if form?.calOk}<p class="text-sm text-moss-600">{form.calOk}</p>{/if}
+				{#if form?.calError}<p class="text-sm text-red-600">{form.calError}</p>{/if}
+				<button class="btn self-end">Spara</button>
+			</form>
+		{/if}
+
+		{#if data.user.isAdmin}
+			<form method="POST" action="?/price" use:enhance={() => async ({ update }) => update({ reset: false })} class="card flex flex-col gap-3 p-5">
+				<h2 class="text-lg font-semibold">Elpris</h2>
+				<div class="grid grid-cols-2 gap-3">
+					<label class="flex flex-col gap-1">Elområde
+						<select name="area">{#each ['SE1', 'SE2', 'SE3', 'SE4'] as a}<option selected={data.priceArea === a}>{a}</option>{/each}</select>
+					</label>
+					<label class="flex flex-col gap-1">Avgifter öre/kWh
+						<input name="extra" inputmode="decimal" value={data.priceExtra} />
+					</label>
+				</div>
+				<p class="text-xs text-stone-500">Avgifter = elhandelspåslag + energiskatt + elnätets överföringsavgift, inkl. moms. 0 visar bara spotpris inkl. moms.</p>
+				<button class="btn self-end">Spara</button>
+			</form>
+		{/if}
+
 		<form method="POST" action="?/password" use:enhance class="card flex flex-col gap-3 p-5">
 			<h2 class="text-lg font-semibold">{data.user.hasPassword ? 'Byt lösenord' : 'Lägg till lösenord'}</h2>
 			<input type="text" name="username" value={data.user.username} autocomplete="username" class="hidden" />

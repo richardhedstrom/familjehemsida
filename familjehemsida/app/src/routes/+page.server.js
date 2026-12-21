@@ -1,6 +1,8 @@
 import { db } from '$lib/server/db.js';
 import { housePhoto, housePhotos } from '$lib/server/house.js';
 import { isResident } from '$lib/roles.js';
+import { weather, house } from '$lib/server/home.js';
+import { events } from '$lib/server/calendar.js';
 
 const storiesQ = (n) =>
 	db
@@ -10,9 +12,9 @@ const storiesQ = (n) =>
 		)
 		.all(n);
 
-export function load({ locals }) {
+export async function load({ locals }) {
 	const users = db.prepare("SELECT id, name, color, avatar_url, role FROM users WHERE status = 'active' ORDER BY role = 'gast', name").all();
-	const base = { photo: housePhoto(), users };
+	const base = { photo: housePhoto(), users, weather: await weather() };
 
 	if (!isResident(locals.user)) {
 		return { ...base, guest: true, stories: storiesQ(6), house: housePhotos().slice(0, 8) };
@@ -32,5 +34,14 @@ export function load({ locals }) {
 			 FROM lists l LEFT JOIN items i ON i.list_id = l.id GROUP BY l.id ORDER BY open DESC LIMIT 6`
 		)
 		.all();
-	return { ...base, guest: false, mine, stories: storiesQ(3), pinned, lists };
+	const from = new Date();
+	from.setHours(0, 0, 0, 0);
+	const [h, cal] = await Promise.all([
+		house(),
+		events(from, new Date(from.getTime() + 2 * 86400000)).catch(() => ({ events: [] }))
+	]);
+	const home = h.available
+		? { power: h.power, priceNow: h.energy.priceNow, todayKr: h.energy.today.kr, persons: h.persons }
+		: null;
+	return { ...base, guest: false, mine, stories: storiesQ(3), pinned, lists, home, upcoming: cal.events.slice(0, 6) };
 }

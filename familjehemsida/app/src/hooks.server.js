@@ -1,6 +1,11 @@
 import { error, redirect } from '@sveltejs/kit';
 import { getSessionUser, SESSION_COOKIE, touchUser, userCount } from '$lib/server/auth.js';
 import { residentOnly, isResident } from '$lib/roles.js';
+import { startEnergyTracking } from '$lib/server/energy.js';
+
+export function init() {
+	startEnergyTracking();
+}
 
 const PUBLIC = ['/login', '/setup', '/inbjudan', '/auth', '/hus', '/manifest.webmanifest', '/service-worker.js'];
 const PENDING_OK = ['/vantar', '/logout'];

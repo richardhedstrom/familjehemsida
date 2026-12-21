@@ -152,6 +152,10 @@ const migrations = [
 	ALTER TABLE users ADD COLUMN ical_url TEXT;
 	ALTER TABLE items ADD COLUMN section TEXT;
 	ALTER TABLE lists ADD COLUMN kind TEXT NOT NULL DEFAULT 'todo';
+	`,
+	`
+	CREATE TABLE energy_readings (ts INTEGER PRIMARY KEY, kwh REAL NOT NULL);
+	CREATE TABLE spot_prices (ts INTEGER PRIMARY KEY, dur INTEGER NOT NULL, sek REAL NOT NULL);
 	`
 ];
 

@@ -3,12 +3,18 @@
 	import { ArrowLeft, Check, Trash2, CalendarDays, UserRound, MoreHorizontal, X, Pencil } from '@lucide/svelte';
 	import Avatar from '$lib/components/Avatar.svelte';
 	import { dueLabel } from '$lib/format.js';
+	import { SECTIONS, SECTION_EMOJI } from '$lib/sections.js';
 
 	let { data } = $props();
 	const userById = $derived(Object.fromEntries(data.users.map((u) => [u.id, u])));
 	const open = $derived(data.items.filter((i) => !i.done));
 	const done = $derived(data.items.filter((i) => i.done));
 
+	const shopping = $derived(data.list.kind === 'shopping');
+	let section = $state('Mataffär');
+	const grouped = $derived(
+		SECTIONS.map((s) => [s, open.filter((i) => (i.section ?? 'Övrigt') === s)]).filter(([, items]) => items.length)
+	);
 	let showDetails = $state(false);
 	let showDone = $state(false);
 	let editing = $state(null);
@@ -44,6 +50,10 @@
 		{#if menu}
 			<div class="card absolute right-0 z-20 mt-1 w-48 p-1.5">
 				<button class="btn-ghost w-full justify-start" onclick={() => { renaming = true; menu = false; }}><Pencil size={16} /> Byt namn</button>
+				<form method="POST" action="?/setKind" use:enhance={() => async ({ update }) => { await update(); menu = false; }}>
+					<input type="hidden" name="kind" value={shopping ? 'todo' : 'shopping'} />
+					<button class="btn-ghost w-full justify-start">{shopping ? '📝 Gör till att göra-lista' : '🛒 Gör till inköpslista'}</button>
+				</form>
 				<form method="POST" action="?/deleteList" use:enhance onsubmit={(e) => { if (!confirm('Ta bort hela listan?')) e.preventDefault(); }}>
 					<button class="btn-danger w-full justify-start"><Trash2 size={16} /> Ta bort listan</button>
 				</form>
@@ -59,6 +69,14 @@
 		<button type="button" class="btn-ghost px-2.5 {showDetails ? 'text-moss-600' : ''}" aria-label="Datum och ansvarig" onclick={() => (showDetails = !showDetails)}><CalendarDays size={18} /></button>
 		<button class="btn px-3.5">Lägg till</button>
 	</div>
+	{#if shopping}
+		<input type="hidden" name="section" value={section} />
+		<div class="flex gap-1.5 overflow-x-auto border-t border-stone-100 px-2 pt-2.5 pb-1 dark:border-white/5">
+			{#each SECTIONS as s}
+				<button type="button" onclick={() => (section = s)} class="shrink-0 rounded-full px-3 py-1.5 text-sm font-medium transition {section === s ? 'bg-moss-700 text-white' : 'bg-stone-100 text-stone-600 dark:bg-white/5 dark:text-stone-300'}">{SECTION_EMOJI[s]} {s}</button>
+			{/each}
+		</div>
+	{/if}
 	{#if showDetails}
 		<div class="flex flex-wrap gap-2 border-t border-stone-100 px-2 pt-3 pb-1 dark:border-white/5">
 			<select name="assigned_to" class="py-2 text-sm">
@@ -82,6 +100,9 @@
 					{#each data.users as u}<option value={u.id} selected={u.id === i.assigned_to}>{u.name}</option>{/each}
 				</select>
 				<input type="date" name="due_date" value={i.due_date ?? ''} class="py-2 text-sm" />
+				{#if shopping}
+					<select name="section" class="py-2 text-sm">{#each SECTIONS as s}<option selected={(i.section ?? 'Övrigt') === s}>{s}</option>{/each}</select>
+				{/if}
 				<div class="ml-auto flex gap-1">
 					<button type="button" class="btn-ghost" onclick={() => (editing = null)}><X size={16} /></button>
 					<button class="btn">Spara</button>
@@ -118,7 +139,18 @@
 	{/if}
 {/snippet}
 
-{#if open.length}
+{#if open.length && shopping}
+	<div class="flex flex-col gap-5">
+		{#each grouped as [name, items] (name)}
+			<section>
+				<h2 class="mb-2 flex items-center gap-2 font-sans text-sm font-semibold text-stone-500">{SECTION_EMOJI[name]} {name} <span class="text-stone-400">{items.length}</span></h2>
+				<div class="card divide-y divide-stone-100 dark:divide-white/5">
+					{#each items as i (i.id)}{@render item(i)}{/each}
+				</div>
+			</section>
+		{/each}
+	</div>
+{:else if open.length}
 	<div class="card divide-y divide-stone-100 dark:divide-white/5">
 		{#each open as i (i.id)}{@render item(i)}{/each}
 	</div>

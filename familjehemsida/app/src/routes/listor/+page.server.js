@@ -19,7 +19,8 @@ export const actions = {
 		const title = str(f, 'title', { required: true, max: 100 });
 		if (!title) return fail(400, { error: 'Ge listan ett namn' });
 		const emoji = str(f, 'emoji', { max: 8 }) || '📝';
-		const r = db.prepare('INSERT INTO lists (title, emoji, created_by) VALUES (?, ?, ?)').run(title, emoji, locals.user.id);
+		const kind = f.get('kind') === 'shopping' ? 'shopping' : 'todo';
+		const r = db.prepare('INSERT INTO lists (title, emoji, created_by, kind) VALUES (?, ?, ?, ?)').run(title, emoji, locals.user.id, kind);
 		redirect(303, `/listor/${r.lastInsertRowid}`);
 	}
 };
