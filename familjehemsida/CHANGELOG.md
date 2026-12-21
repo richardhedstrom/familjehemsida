@@ -1,0 +1,35 @@
+# Ändringar
+
+## 0.4.0
+- Ny sida **Hemma** (bara för boende): väder, vem som är hemma, elpris per timme, elkostnad idag och hittills i månaden, värmepump, innetemperaturer och kamera (live).
+- Startsidan visar en statusrad med utetemperatur, elpris, el idag och vem som är hemma, samt de närmaste kalenderhändelserna.
+- **Inköpslistor** uppdelade på Mataffär, Bygghandel, Nätet och Övrigt.
+- **Gemensam kalender**: varje boende klistrar in sin hemliga iCal-adress under Familjen → Min kalender.
+- Admin kan ange elpåslag (öre/kWh) under Familjen → Elpris.
+- Appen behöver åtkomst till Home Assistant. Godkänn om HA frågar.
+
+## 0.3.0
+- Berättelser är nu ett flöde med flera bilder per inlägg, gilla (även dubbeltryck) och kommentarer.
+- Gäster kan lägga upp egna inlägg.
+- Push-notiser vid nya inlägg och kommentarer. Ställs in under Familjen. På iPhone måste sidan läggas till på hemskärmen.
+
+## 0.2.4
+- Google-knappen visas inte längre när sidan öppnas via hemnätet. Google godtar bara den publika adressen.
+
+## 0.2.3
+- Ett befintligt konto kan kopplas till ett Google-konto.
+
+## 0.2.2
+- Ny inställning `reset_admin_password` för att återställa ett glömt admin-lösenord.
+
+## 0.2.1
+- Appen stängs ner snyggt vid stopp och omstart.
+
+## 0.2.0
+- Roller: admin, boende och gäst. Nya konton godkänns av admin.
+- Inloggning med Google.
+- Inbjudningslänkar.
+- Ny varm design med bilder på huset. Separata vyer för gäster och boende.
+
+## 0.1.0
+- Första versionen: listor, berättelser, praktiskt och familjesida.
