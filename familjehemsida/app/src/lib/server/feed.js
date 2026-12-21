@@ -1,7 +1,20 @@
 import { db } from './db.js';
 import { md } from './markdown.js';
 
-const imagesQ = db.prepare('SELECT url, width, height FROM story_images WHERE story_id = ? ORDER BY sort, id');
+const imagesQ = db.prepare('SELECT url, width, height, poster FROM story_images WHERE story_id = ? ORDER BY sort, id');
+const reactionsQ = db.prepare('SELECT emoji, COUNT(*) AS n FROM likes WHERE story_id = ? GROUP BY emoji ORDER BY n DESC, MIN(created_at)');
+const reactorsQ = db.prepare('SELECT u.name, l.emoji FROM likes l JOIN users u ON u.id = l.user_id WHERE l.story_id = ? ORDER BY l.created_at DESC');
+
+/** Reaktioner på ett inlägg: antal per smiley, vilka som reagerat och min egen. */
+export function reactions(storyId, me) {
+	const who = reactorsQ.all(storyId);
+	return {
+		likes: who.length,
+		reactions: reactionsQ.all(storyId),
+		reactors: who.map((r) => ({ name: r.name.split(' ')[0], emoji: r.emoji })),
+		my: db.prepare('SELECT emoji FROM likes WHERE story_id = ? AND user_id = ?').get(storyId, me)?.emoji ?? null
+	};
+}
 const commentsQ = db.prepare(
 	`SELECT c.id, c.body, c.created_at, c.user_id, u.name, u.color, u.avatar_url
 	 FROM comments c LEFT JOIN users u ON u.id = c.user_id WHERE c.story_id = ? ORDER BY c.created_at`
@@ -10,8 +23,6 @@ const commentsQ = db.prepare(
 const base = `
 	SELECT s.id, s.title, s.place, s.trip_date, s.body, s.cover, s.created_at, s.author_id,
 	       u.name AS author_name, u.color AS author_color, u.avatar_url AS author_avatar,
-	       (SELECT COUNT(*) FROM likes l WHERE l.story_id = s.id) AS likes,
-	       EXISTS (SELECT 1 FROM likes l WHERE l.story_id = s.id AND l.user_id = @me) AS liked,
 	       (SELECT COUNT(*) FROM comments c WHERE c.story_id = s.id) AS comment_count
 	FROM stories s LEFT JOIN users u ON u.id = s.author_id`;
 
@@ -34,6 +45,7 @@ export function feed(me, { before = null, limit = 8 } = {}) {
 			const text = stripImages(s.body);
 			return {
 				...s,
+				...reactions(s.id, me),
 				body: undefined,
 				images: images(s),
 				text: text.length > 600 ? text.slice(0, 600).replace(/\s\S*$/, '') + '…' : text,
@@ -49,5 +61,5 @@ export function post(me, id) {
 	if (!s) return null;
 	const imgs = imagesQ.all(s.id);
 	// Äldre berättelser har bilderna i texten; nya har dem i karusellen.
-	return { ...s, images: imgs.length ? imgs : [], html: md(s.body), comments: commentsQ.all(s.id) };
+	return { ...s, ...reactions(s.id, me), images: imgs.length ? imgs : [], html: md(s.body), comments: commentsQ.all(s.id) };
 }

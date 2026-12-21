@@ -172,6 +172,11 @@ const migrations = [
 	`
 	DELETE FROM energy_readings;
 	INSERT OR REPLACE INTO settings (key, value) VALUES ('meter_since', CAST(strftime('%s', 'now') AS TEXT));
+	`,
+	`
+	ALTER TABLE likes ADD COLUMN emoji TEXT NOT NULL DEFAULT '❤️';
+	ALTER TABLE images ADD COLUMN poster TEXT;
+	ALTER TABLE story_images ADD COLUMN poster TEXT;
 	`
 ];
 

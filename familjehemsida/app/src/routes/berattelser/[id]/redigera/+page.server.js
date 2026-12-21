@@ -11,7 +11,7 @@ function get(id, user) {
 
 export function load({ params, locals }) {
 	const story = get(params.id, locals.user);
-	story.images = db.prepare('SELECT url FROM story_images WHERE story_id = ? ORDER BY sort, id').all(story.id);
+	story.images = db.prepare('SELECT url, poster FROM story_images WHERE story_id = ? ORDER BY sort, id').all(story.id);
 	return { story };
 }
 

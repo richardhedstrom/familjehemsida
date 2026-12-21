@@ -1,5 +1,9 @@
 # Ändringar
 
+## 0.6.0
+- Reaktioner med smileys på inlägg: ❤️ 😍 😂 😮 👏 😢. Tryck på hjärtat för ❤️. Håll inne eller tryck på smileyn för att välja. Tryck på namnen för att se vem som reagerat med vad.
+- Film i berättelser (MP4/MOV, max 100 MB, ungefär 1–2 minuter). Filmen sparas som den är, med en förhandsbild, och kan blandas med bilder i samma inlägg.
+
 ## 0.5.1
 - Effekt, förbrukning och elkostnad döljs när ingen elmätare finns i HA. Elpriset visas som förut.
 - Tidigare loggade mätarvärden raderas. De kom från fel hushåll (gamla Tibber Pulse).

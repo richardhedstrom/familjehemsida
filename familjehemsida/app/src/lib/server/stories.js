@@ -3,7 +3,18 @@ import { db } from './db.js';
 import { str } from './util.js';
 
 const date = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(v ?? '') ? v : null);
-const MEDIA = /^\/media\/[a-f0-9]{24}\.webp$/;
+const MEDIA = /^\/media\/[a-f0-9]{24}\.(webp|mp4|mov|webm)$/;
+export const isVideo = (url) => /\.(mp4|mov|webm)$/.test(url ?? '');
+const posterQ = db.prepare('SELECT poster FROM images WHERE file = ?');
+/** Omslaget måste vara en bild: första bilden, annars första filmens förhandsbild. */
+function coverOf(media) {
+	for (const u of media) {
+		if (!isVideo(u)) return u;
+		const p = posterQ.get(u.replace('/media/', ''))?.poster;
+		if (p) return p;
+	}
+	return null;
+}
 
 export function parseStory(f) {
 	const images = f.getAll('images').map(String).filter((u) => MEDIA.test(u)).slice(0, 30);
@@ -17,15 +28,15 @@ export function parseStory(f) {
 		trip_date: date(f.get('trip_date')),
 		body,
 		images,
-		cover: images[0] ?? (body.match(/\/media\/[a-f0-9]{24}\.webp/)?.[0] || null)
+		cover: coverOf(images) ?? (body.match(/\/media\/[a-f0-9]{24}\.webp/)?.[0] || null)
 	};
 }
 
 export function saveImages(storyId, images) {
 	db.prepare('DELETE FROM story_images WHERE story_id = ?').run(storyId);
 	const ins = db.prepare(
-		`INSERT INTO story_images (story_id, url, width, height, sort)
-		 SELECT ?, ?, width, height, ? FROM images WHERE file = ? UNION ALL SELECT ?, ?, NULL, NULL, ? WHERE NOT EXISTS (SELECT 1 FROM images WHERE file = ?)`
+		`INSERT INTO story_images (story_id, url, width, height, sort, poster)
+		 SELECT ?, ?, width, height, ?, poster FROM images WHERE file = ? UNION ALL SELECT ?, ?, NULL, NULL, ?, NULL WHERE NOT EXISTS (SELECT 1 FROM images WHERE file = ?)`
 	);
 	images.forEach((url, i) => {
 		const file = url.replace('/media/', '');

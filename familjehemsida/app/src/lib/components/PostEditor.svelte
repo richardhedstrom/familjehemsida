@@ -1,6 +1,6 @@
 <script>
 	import { enhance } from '$app/forms';
-	import { ImagePlus, Loader2, MapPin, CalendarDays, X, ChevronLeft, ChevronRight } from '@lucide/svelte';
+	import { ImagePlus, Loader2, MapPin, CalendarDays, X, ChevronLeft, ChevronRight, Play } from '@lucide/svelte';
 
 	let { story = {}, form, submitLabel = 'Publicera' } = $props();
 
@@ -8,7 +8,45 @@
 	let place = $state(story.place ?? '');
 	let tripDate = $state(story.trip_date ?? '');
 	let body = $state(story.body ?? '');
-	let images = $state((story.images ?? []).map((i) => i.url));
+	// { url, thumb } – thumb är null för film utan förhandsbild
+	let images = $state((story.images ?? []).map((i) => ({ url: i.url, thumb: thumbOf(i.url, i.poster) })));
+	function thumbOf(url, poster) {
+		if (/\.(mp4|mov|webm)$/.test(url)) return poster ? poster.replace('.webp', '_t.webp') : null;
+		return url.replace('.webp', '_t.webp');
+	}
+	const MAX_VIDEO = 100 * 1024 * 1024;
+
+	/** Tar en bildruta ur filmen i webbläsaren (slipper omkodning på Pi:n). Ger null om webbläsaren inte kan läsa formatet. */
+	function grabPoster(file) {
+		return new Promise((resolve) => {
+			const v = document.createElement('video');
+			const url = URL.createObjectURL(file);
+			const done = (r) => {
+				URL.revokeObjectURL(url);
+				resolve(r);
+			};
+			const timer = setTimeout(() => done(null), 8000);
+			v.muted = true;
+			v.playsInline = true;
+			v.preload = 'auto';
+			v.onloadedmetadata = () => (v.currentTime = Math.min(0.5, (v.duration || 1) / 2));
+			v.onseeked = () => {
+				const c = document.createElement('canvas');
+				c.width = v.videoWidth;
+				c.height = v.videoHeight;
+				c.getContext('2d').drawImage(v, 0, 0);
+				c.toBlob((b) => {
+					clearTimeout(timer);
+					done(b ? { blob: b, width: v.videoWidth, height: v.videoHeight } : null);
+				}, 'image/jpeg', 0.85);
+			};
+			v.onerror = () => {
+				clearTimeout(timer);
+				done(null);
+			};
+			v.src = url;
+		});
+	}
 	let uploading = $state(0);
 	let uploadError = $state('');
 	let saving = $state(false);
@@ -27,9 +65,19 @@
 				try {
 					const fd = new FormData();
 					fd.append('file', file);
+					if (file.type.startsWith('video/')) {
+						if (file.size > MAX_VIDEO) throw new Error(`${file.name}: för stor (max 100 MB, ungefär 1–2 minuter). Korta filmen i telefonen först.`);
+						const p = await grabPoster(file);
+						if (p) {
+							fd.append('poster', p.blob, 'poster.jpg');
+							fd.append('width', p.width);
+							fd.append('height', p.height);
+						}
+					}
 					const res = await fetch('/api/upload', { method: 'POST', body: fd });
 					if (!res.ok) throw new Error((await res.json().catch(() => ({}))).message ?? 'Uppladdningen misslyckades');
-					results[i] = (await res.json()).url;
+					const j = await res.json();
+					results[i] = { url: j.url, thumb: thumbOf(j.url, j.poster) };
 				} catch (e) {
 					uploadError = e.message;
 				} finally {
@@ -52,16 +100,17 @@
 	<div>
 		{#if images.length}
 			<div class="-mx-4 flex snap-x gap-2 overflow-x-auto px-4 pb-2 sm:mx-0 sm:flex-wrap sm:px-0">
-				{#each images as img, i (img)}
+				{#each images as img, i (img.url)}
 					<div class="group relative aspect-square w-28 shrink-0 snap-start overflow-hidden rounded-xl sm:w-32">
-						<img src={img.replace('.webp', '_t.webp')} alt="" class="size-full object-cover" />
+						{#if img.thumb}<img src={img.thumb} alt="" class="size-full object-cover" />{:else}<div class="size-full bg-stone-800"></div>{/if}
+						{#if !img.url.endsWith('.webp')}<span class="pointer-events-none absolute inset-0 flex items-center justify-center"><span class="flex size-9 items-center justify-center rounded-full bg-black/55 text-white"><Play size={16} class="fill-current" /></span></span>{/if}
 						{#if i === 0}<span class="absolute bottom-1.5 left-1.5 rounded-md bg-black/55 px-1.5 py-0.5 text-[10px] font-semibold text-white">Omslag</span>{/if}
 						<button type="button" aria-label="Ta bort" onclick={() => images.splice(i, 1)} class="absolute top-1.5 right-1.5 flex size-6 items-center justify-center rounded-full bg-black/55 text-white"><X size={14} /></button>
 						<div class="absolute right-1.5 bottom-1.5 flex gap-1">
 							{#if i > 0}<button type="button" aria-label="Flytta vänster" onclick={() => move(i, -1)} class="flex size-6 items-center justify-center rounded-full bg-black/55 text-white"><ChevronLeft size={14} /></button>{/if}
 							{#if i < images.length - 1}<button type="button" aria-label="Flytta höger" onclick={() => move(i, 1)} class="flex size-6 items-center justify-center rounded-full bg-black/55 text-white"><ChevronRight size={14} /></button>{/if}
 						</div>
-						<input type="hidden" name="images" value={img} />
+						<input type="hidden" name="images" value={img.url} />
 					</div>
 				{/each}
 				<button type="button" onclick={() => fileInput.click()} class="flex aspect-square w-28 shrink-0 flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-stone-300 text-stone-500 transition hover:border-moss-400 hover:text-moss-600 sm:w-32 dark:border-white/15">
@@ -70,11 +119,11 @@
 			</div>
 		{:else}
 			<button type="button" onclick={() => fileInput.click()} class="flex aspect-[16/9] w-full flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-stone-300 bg-white text-stone-500 transition hover:border-moss-400 hover:text-moss-600 dark:border-white/15 dark:bg-white/[0.03]">
-				{#if uploading}<Loader2 size={32} class="animate-spin" /><span class="text-sm font-medium">Laddar upp {uploading} bilder…</span>
-				{:else}<ImagePlus size={32} /><span class="text-sm font-medium">Välj bilder</span><span class="text-xs">Du kan välja flera på en gång</span>{/if}
+				{#if uploading}<Loader2 size={32} class="animate-spin" /><span class="text-sm font-medium">Laddar upp {uploading} st…</span>
+				{:else}<ImagePlus size={32} /><span class="text-sm font-medium">Välj bilder eller film</span><span class="text-xs">Du kan välja flera på en gång. Film max 100 MB.</span>{/if}
 			</button>
 		{/if}
-		<input bind:this={fileInput} type="file" accept="image/*" multiple class="hidden" onchange={(e) => { upload([...e.currentTarget.files]); e.currentTarget.value = ''; }} />
+		<input bind:this={fileInput} type="file" accept="image/*,video/mp4,video/quicktime,video/webm" multiple class="hidden" onchange={(e) => { upload([...e.currentTarget.files]); e.currentTarget.value = ''; }} />
 		{#if uploadError}<p class="mt-2 text-sm text-red-600">{uploadError}</p>{/if}
 	</div>
 

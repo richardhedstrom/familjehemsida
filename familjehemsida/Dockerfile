@@ -12,7 +12,7 @@ WORKDIR /app
 ENV NODE_ENV=production \
     DATA_DIR=/data \
     PORT=3000 \
-    BODY_SIZE_LIMIT=50M \
+    BODY_SIZE_LIMIT=110M \
     PROTOCOL_HEADER=x-forwarded-proto \
     TZ=Europe/Stockholm
 COPY --from=build /app/build ./build
