@@ -20,18 +20,20 @@
 	--color-moss-900: #1d3328;
 	--color-moss-950: #0f1d16;
 
-	--color-sand-50: #fbf9f5;
-	--color-sand-100: #f5f1e8;
-	--color-sand-200: #ebe3d2;
-	--color-sand-300: #ddd0b4;
+	--color-sand-50: #fbf7f1;
+	--color-sand-100: #f5eee3;
+	--color-sand-200: #ebdfcc;
+	--color-sand-300: #dccaa9;
 
+	--color-ember-300: #f0b88a;
 	--color-ember-400: #e8955a;
 	--color-ember-500: #d97836;
+	--color-ember-600: #b85f24;
 }
 
 @layer base {
 	html {
-		@apply bg-sand-50 text-stone-800 antialiased dark:bg-moss-950 dark:text-stone-200;
+		@apply bg-sand-50 text-stone-800 selection:bg-ember-300/50 antialiased dark:bg-moss-950 dark:text-stone-200;
 		-webkit-tap-highlight-color: transparent;
 	}
 	h1,

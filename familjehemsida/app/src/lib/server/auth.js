@@ -11,6 +11,7 @@ export function hashPassword(password) {
 }
 
 export function verifyPassword(password, stored) {
+	if (!stored?.startsWith('scrypt$')) return false;
 	const [, saltHex, hashHex] = stored.split('$');
 	const hash = crypto.scryptSync(password, Buffer.from(saltHex, 'hex'), 64);
 	return crypto.timingSafeEqual(hash, Buffer.from(hashHex, 'hex'));
@@ -28,7 +29,8 @@ export function getSessionUser(sessionId) {
 	return (
 		db
 			.prepare(
-				`SELECT u.id, u.username, u.name, u.color, u.is_admin AS isAdmin
+				`SELECT u.id, u.username, u.name, u.color, u.role, u.status, u.email, u.avatar_url,
+				        u.role = 'admin' AS isAdmin, u.password_hash != '' AS hasPassword
 				 FROM sessions s JOIN users u ON u.id = s.user_id
 				 WHERE s.id = ? AND s.expires_at > unixepoch()`
 			)
@@ -38,6 +40,10 @@ export function getSessionUser(sessionId) {
 
 export function deleteSession(sessionId) {
 	db.prepare('DELETE FROM sessions WHERE id = ?').run(sessionId);
+}
+
+export function touchUser(id) {
+	db.prepare('UPDATE users SET last_seen = unixepoch() WHERE id = ? AND COALESCE(last_seen, 0) < unixepoch() - 300').run(id);
 }
 
 export function userCount() {

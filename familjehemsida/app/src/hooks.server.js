@@ -1,20 +1,30 @@
-import { redirect } from '@sveltejs/kit';
-import { getSessionUser, SESSION_COOKIE, userCount } from '$lib/server/auth.js';
+import { error, redirect } from '@sveltejs/kit';
+import { getSessionUser, SESSION_COOKIE, touchUser, userCount } from '$lib/server/auth.js';
+import { residentOnly, isResident } from '$lib/roles.js';
 
-const PUBLIC = ['/login', '/setup', '/manifest.webmanifest', '/service-worker.js'];
+const PUBLIC = ['/login', '/setup', '/inbjudan', '/auth', '/hus', '/manifest.webmanifest', '/service-worker.js'];
+const PENDING_OK = ['/vantar', '/logout'];
+const match = (p, list) => list.some((x) => p === x || p.startsWith(x + '/'));
 
 export async function handle({ event, resolve }) {
-	const sid = event.cookies.get(SESSION_COOKIE);
-	event.locals.user = getSessionUser(sid);
-
+	const user = getSessionUser(event.cookies.get(SESSION_COOKIE));
+	event.locals.user = user;
 	const p = event.url.pathname;
-	const isPublic = PUBLIC.some((x) => p === x || p.startsWith(x + '/')) || p.startsWith('/_app/');
 
-	if (!isPublic) {
+	if (!match(p, PUBLIC) && !p.startsWith('/_app/')) {
 		if (userCount() === 0) redirect(303, '/setup');
-		if (!event.locals.user) {
+		if (!user) {
 			if (p.startsWith('/api/') || p.startsWith('/media/')) return new Response('Inte inloggad', { status: 401 });
 			redirect(303, `/login?next=${encodeURIComponent(p + event.url.search)}`);
+		}
+		if (user.status !== 'active') {
+			if (!match(p, PENDING_OK)) redirect(303, '/vantar');
+		} else {
+			touchUser(user.id);
+			if (residentOnly(p) && !isResident(user)) {
+				if (event.request.method === 'GET' && !p.startsWith('/api/')) redirect(303, '/');
+				error(403, 'Bara för oss som bor här');
+			}
 		}
 	}
 

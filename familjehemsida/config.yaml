@@ -1,5 +1,5 @@
 name: Familjehemsida
-version: "0.1.0"
+version: "0.2.0"
 slug: familjehemsida
 description: Familjens egen sida – listor, reseberättelser och praktiskt.
 url: https://github.com/richardhedstrom/familjehemsida
@@ -17,5 +17,11 @@ watchdog: http://[HOST]:[PORT:3000]/login
 backup_exclude:
   - "*.db-wal"
   - "*.db-shm"
-options: {}
-schema: {}
+options:
+  public_url: "https://gundlamosse.se"
+  google_client_id: ""
+  google_client_secret: ""
+schema:
+  public_url: url
+  google_client_id: str?
+  google_client_secret: password?

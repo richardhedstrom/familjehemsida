@@ -1,96 +1,238 @@
 <script>
 	import { enhance } from '$app/forms';
-	import { LogOut, UserPlus, Trash2, KeyRound, ShieldCheck } from '@lucide/svelte';
+	import { invalidateAll } from '$app/navigation';
+	import { LogOut, Trash2, KeyRound, Send, Copy, Check, Share2, ImagePlus, Loader2, UserCheck, X, Link2 } from '@lucide/svelte';
 	import Avatar from '$lib/components/Avatar.svelte';
+	import { ROLES } from '$lib/roles.js';
+	import { relative } from '$lib/format.js';
+
 	let { data, form } = $props();
 	const colors = ['#2f5741', '#467659', '#2563eb', '#7c3aed', '#db2777', '#dc2626', '#d97836', '#ca8a04', '#0d9488', '#475569'];
 	let myColor = $state(data.user.color);
-	let newColor = $state('#2563eb');
-	let adding = $state(false);
 	let resetFor = $state(null);
+	let copied = $state(false);
+	let uploading = $state(0);
+	let fileInput;
+
+	const residents = $derived(data.members.filter((m) => m.role !== 'gast'));
+	const guests = $derived(data.members.filter((m) => m.role === 'gast'));
+	const daysLeft = (ts) => Math.max(0, Math.ceil((ts - Date.now() / 1000) / 86400));
+
+	async function copy(text) {
+		await navigator.clipboard.writeText(text);
+		copied = true;
+		setTimeout(() => (copied = false), 2000);
+	}
+	function share(link, name) {
+		navigator.share?.({ title: 'Gundla mosse', text: `${name ? `Hej ${name}! ` : ''}Välkommen till familjens sida Gundla mosse:`, url: link });
+	}
+	async function uploadHouse(files) {
+		for (const file of files) {
+			uploading++;
+			try {
+				const fd = new FormData();
+				fd.append('file', file);
+				const res = await fetch('/api/upload', { method: 'POST', body: fd });
+				if (!res.ok) continue;
+				const { url } = await res.json();
+				const body = new FormData();
+				body.append('url', url);
+				await fetch('?/addHouse', { method: 'POST', body, headers: { 'x-sveltekit-action': 'true' } });
+			} finally {
+				uploading--;
+			}
+		}
+		await invalidateAll();
+	}
 </script>
 
-<svelte:head><title>Familj · Gundla mosse</title></svelte:head>
+<svelte:head><title>Familjen · Gundla mosse</title></svelte:head>
 
 <div class="mb-8">
 	<div class="eyebrow">Gundla mosse</div>
 	<h1 class="page-title">Familjen</h1>
 </div>
 
-<div class="grid gap-6 lg:grid-cols-[1fr_380px]">
-	<section>
-		<div class="mb-3 flex items-center justify-between">
-			<h2 class="text-xl font-semibold">Medlemmar</h2>
-			{#if data.user.isAdmin}<button class="btn-ghost" onclick={() => (adding = !adding)}><UserPlus size={17} /> Lägg till</button>{/if}
+{#snippet member(m)}
+	<div class="flex items-center gap-3 px-4 py-3">
+		<Avatar user={m} size={40} />
+		<div class="min-w-0 flex-1">
+			<div class="truncate font-medium">{m.name}</div>
+			<div class="truncate text-xs text-stone-500">{m.email ?? `@${m.username}`}{#if m.last_seen}{' · '}{relative(m.last_seen)}{/if}</div>
 		</div>
-		{#if form?.memberOk}<p class="mb-3 rounded-xl bg-moss-50 px-4 py-2.5 text-sm text-moss-800 dark:bg-moss-900/40 dark:text-moss-200">{form.memberOk}</p>{/if}
-		{#if form?.memberError}<p class="mb-3 rounded-xl bg-red-50 px-4 py-2.5 text-sm text-red-700 dark:bg-red-950/40">{form.memberError}</p>{/if}
-
-		{#if adding}
-			<form method="POST" action="?/addMember" use:enhance={() => async ({ update, result }) => { await update(); if (result.type === 'success') adding = false; }} class="card mb-4 grid gap-3 p-5 sm:grid-cols-2">
-				<input name="name" placeholder="Namn" required />
-				<input name="username" placeholder="Användarnamn" autocapitalize="none" required />
-				<input name="password" type="text" placeholder="Startlösenord (min 8)" minlength="8" required class="sm:col-span-2" />
-				<div class="flex flex-wrap gap-2 sm:col-span-2">
-					{#each colors as c}<button type="button" aria-label={c} onclick={() => (newColor = c)} class="size-8 rounded-full ring-offset-2 transition dark:ring-offset-moss-950 {newColor === c ? 'ring-2 ring-stone-400' : ''}" style="background:{c}"></button>{/each}
-				</div>
-				<input type="hidden" name="color" value={newColor} />
-				<label class="flex items-center gap-2"><input type="checkbox" name="is_admin" class="size-4" /> Administratör</label>
-				<div class="flex justify-end"><button class="btn">Lägg till</button></div>
+		{#if data.user.isAdmin && m.id !== data.user.id}
+			<form method="POST" action="?/setRole" use:enhance>
+				<input type="hidden" name="id" value={m.id} />
+				<select name="role" class="py-1.5 text-sm" onchange={(e) => e.currentTarget.form.requestSubmit()}>
+					{#each Object.entries(ROLES) as [k, v]}<option value={k} selected={m.role === k}>{v}</option>{/each}
+				</select>
 			</form>
+			<button class="btn-ghost px-2" aria-label="Sätt lösenord" onclick={() => (resetFor = resetFor === m.id ? null : m.id)}><KeyRound size={16} /></button>
+			<form method="POST" action="?/removeMember" use:enhance onsubmit={(e) => { if (!confirm(`Ta bort ${m.name}?`)) e.preventDefault(); }}>
+				<input type="hidden" name="id" value={m.id} />
+				<button class="btn-danger px-2" aria-label="Ta bort"><Trash2 size={16} /></button>
+			</form>
+		{:else}
+			<span class="rounded-full bg-stone-100 px-2.5 py-1 text-xs font-medium text-stone-600 dark:bg-white/5 dark:text-stone-400">{ROLES[m.role]}</span>
+		{/if}
+	</div>
+	{#if resetFor === m.id}
+		<form method="POST" action="?/resetPassword" use:enhance={() => async ({ update }) => { await update(); resetFor = null; }} class="flex gap-2 bg-sand-50 px-4 py-3 dark:bg-white/[0.02]">
+			<input type="hidden" name="id" value={m.id} />
+			<input name="password" type="text" placeholder="Nytt lösenord för {m.name}" minlength="8" required class="flex-1" />
+			<button class="btn">Sätt</button>
+		</form>
+	{/if}
+{/snippet}
+
+<div class="grid gap-8 lg:grid-cols-[1fr_360px]">
+	<div class="flex flex-col gap-8">
+		{#if data.pendingUsers?.length}
+			<section>
+				<h2 class="mb-3 flex items-center gap-2 text-xl font-semibold"><UserCheck size={20} class="text-ember-500" /> Väntar på godkännande</h2>
+				<div class="card divide-y divide-stone-100 border-ember-400/40 dark:divide-white/5">
+					{#each data.pendingUsers as p (p.id)}
+						<div class="flex flex-wrap items-center gap-3 px-4 py-3">
+							<Avatar user={p} size={40} />
+							<div class="min-w-0 flex-1">
+								<div class="font-medium">{p.name}</div>
+								<div class="truncate text-xs text-stone-500">{p.email} · {relative(p.created_at)}</div>
+							</div>
+							<form method="POST" action="?/approve" use:enhance class="flex gap-1.5">
+								<input type="hidden" name="id" value={p.id} />
+								<button name="role" value="gast" class="btn px-3 py-2">Godkänn som gäst</button>
+								<button name="role" value="boende" class="btn-ghost">Boende</button>
+							</form>
+							<form method="POST" action="?/reject" use:enhance>
+								<input type="hidden" name="id" value={p.id} />
+								<button class="btn-danger px-2" aria-label="Neka"><X size={16} /></button>
+							</form>
+						</div>
+					{/each}
+				</div>
+			</section>
 		{/if}
 
-		<div class="card divide-y divide-stone-100 dark:divide-white/5">
-			{#each data.members as m (m.id)}
-				<div class="flex items-center gap-3 px-4 py-3">
-					<Avatar user={m} size={40} />
-					<div class="min-w-0 flex-1">
-						<div class="flex items-center gap-1.5 font-medium">{m.name}{#if m.is_admin}<ShieldCheck size={14} class="text-moss-500" />{/if}</div>
-						<div class="text-xs text-stone-500">@{m.username}</div>
+		{#if data.user.isAdmin}
+			<section>
+				<h2 class="mb-3 flex items-center gap-2 text-xl font-semibold"><Send size={19} class="text-moss-500" /> Bjud in</h2>
+				<form method="POST" action="?/invite" use:enhance={() => async ({ update }) => update({ reset: false })} class="card flex flex-col gap-3 p-5">
+					<div class="grid gap-3 sm:grid-cols-[1fr_auto]">
+						<input name="name" placeholder="Namn, t.ex. Bodhi (valfritt)" />
+						<select name="role">
+							<option value="gast">Som gäst</option>
+							<option value="boende">Som boende</option>
+						</select>
 					</div>
-					{#if data.user.isAdmin && m.id !== data.user.id}
-						<button class="btn-ghost px-2" aria-label="Nytt lösenord" onclick={() => (resetFor = resetFor === m.id ? null : m.id)}><KeyRound size={16} /></button>
-						<form method="POST" action="?/removeMember" use:enhance onsubmit={(e) => { if (!confirm(`Ta bort ${m.name}?`)) e.preventDefault(); }}>
-							<input type="hidden" name="id" value={m.id} />
-							<button class="btn-danger px-2" aria-label="Ta bort"><Trash2 size={16} /></button>
-						</form>
+					<label class="flex items-center gap-2 font-normal"><input type="checkbox" name="many" class="size-4" /> Länk för flera personer (giltig 7 dagar)</label>
+					<button class="btn self-start"><Link2 size={16} /> Skapa inbjudningslänk</button>
+					{#if form?.inviteLink}
+						<div class="mt-1 rounded-xl bg-moss-50 p-4 dark:bg-moss-900/40">
+							<div class="mb-2 text-sm font-medium text-moss-800 dark:text-moss-200">Skicka den här länken{form.inviteName ? ` till ${form.inviteName}` : ''}:</div>
+							<div class="flex items-center gap-2">
+								<code class="min-w-0 flex-1 truncate rounded-lg bg-white px-3 py-2 text-xs dark:bg-black/30">{form.inviteLink}</code>
+								<button type="button" class="btn-ghost px-2.5" onclick={() => copy(form.inviteLink)} aria-label="Kopiera">{#if copied}<Check size={16} />{:else}<Copy size={16} />{/if}</button>
+								{#if typeof navigator !== 'undefined' && navigator.share}
+									<button type="button" class="btn px-3" onclick={() => share(form.inviteLink, form.inviteName)}><Share2 size={16} /> Dela</button>
+								{/if}
+							</div>
+						</div>
 					{/if}
-				</div>
-				{#if resetFor === m.id}
-					<form method="POST" action="?/resetPassword" use:enhance={() => async ({ update }) => { await update(); resetFor = null; }} class="flex gap-2 bg-sand-50 px-4 py-3 dark:bg-white/[0.02]">
-						<input type="hidden" name="id" value={m.id} />
-						<input name="password" type="text" placeholder="Nytt lösenord för {m.name}" minlength="8" required class="flex-1" />
-						<button class="btn">Sätt</button>
-					</form>
+				</form>
+				{#if data.invites.length}
+					<div class="mt-3 card divide-y divide-stone-100 dark:divide-white/5">
+						{#each data.invites as inv (inv.id)}
+							<div class="flex items-center gap-3 px-4 py-2.5 text-sm">
+								<span class="min-w-0 flex-1 truncate">{inv.name ?? 'Öppen länk'} <span class="text-stone-400">· {ROLES[inv.role]} · {daysLeft(inv.expires_at)} d kvar{inv.uses_left > 1 ? ` · ${inv.uses_left} platser` : ''}</span></span>
+								<button class="btn-ghost px-2" aria-label="Kopiera" onclick={() => copy(`${data.base}/inbjudan/${inv.token}`)}><Copy size={15} /></button>
+								<form method="POST" action="?/revokeInvite" use:enhance>
+									<input type="hidden" name="id" value={inv.id} />
+									<button class="btn-danger px-2" aria-label="Återkalla"><Trash2 size={15} /></button>
+								</form>
+							</div>
+						{/each}
+					</div>
 				{/if}
-			{/each}
-		</div>
-	</section>
+			</section>
+		{/if}
+
+		<section>
+			{#if form?.memberOk}<p class="mb-3 rounded-xl bg-moss-50 px-4 py-2.5 text-sm text-moss-800 dark:bg-moss-900/40 dark:text-moss-200">{form.memberOk}</p>{/if}
+			{#if form?.memberError}<p class="mb-3 rounded-xl bg-red-50 px-4 py-2.5 text-sm text-red-700 dark:bg-red-950/40">{form.memberError}</p>{/if}
+			<h2 class="mb-3 text-xl font-semibold">Vi som bor här</h2>
+			<div class="card divide-y divide-stone-100 dark:divide-white/5">
+				{#each residents as m (m.id)}{@render member(m)}{/each}
+			</div>
+			{#if guests.length}
+				<h2 class="mt-8 mb-3 text-xl font-semibold">Familj & vänner</h2>
+				<div class="card divide-y divide-stone-100 dark:divide-white/5">
+					{#each guests as m (m.id)}{@render member(m)}{/each}
+				</div>
+			{/if}
+		</section>
+
+		{#if data.user.isAdmin}
+			<section>
+				<div class="mb-3 flex items-center justify-between">
+					<h2 class="text-xl font-semibold">Bilder på huset</h2>
+					<button class="btn-ghost" onclick={() => fileInput.click()} disabled={uploading > 0}>
+						{#if uploading}<Loader2 size={17} class="animate-spin" /> Laddar upp…{:else}<ImagePlus size={17} /> Lägg till{/if}
+					</button>
+					<input bind:this={fileInput} type="file" accept="image/*" multiple class="hidden" onchange={(e) => { uploadHouse([...e.currentTarget.files]); e.currentTarget.value = ''; }} />
+				</div>
+				<p class="mb-3 text-sm text-stone-500">Visas överst på startsidan och på inbjudningar. En ny bild varje dag.</p>
+				{#if data.house.length}
+					<div class="grid grid-cols-3 gap-2 sm:grid-cols-4">
+						{#each data.house as h (h.id)}
+							<div class="group relative aspect-[4/3] overflow-hidden rounded-xl">
+								<img src={h.url.replace('.webp', '_t.webp')} alt="" class="size-full object-cover" />
+								<form method="POST" action="?/removeHouse" use:enhance class="absolute top-1.5 right-1.5">
+									<input type="hidden" name="id" value={h.id} />
+									<button class="rounded-lg bg-black/50 p-1.5 text-white opacity-0 backdrop-blur transition group-hover:opacity-100 max-sm:opacity-100" aria-label="Ta bort"><Trash2 size={14} /></button>
+								</form>
+							</div>
+						{/each}
+					</div>
+				{/if}
+				<form method="POST" action="?/loginPhoto" use:enhance class="mt-4">
+					<label class="flex items-center gap-2 font-normal">
+						<input type="checkbox" name="on" checked={data.loginPhoto} class="size-4" onchange={(e) => e.currentTarget.form.requestSubmit()} />
+						Visa husbild även på inloggningssidan (syns för alla som går till adressen)
+					</label>
+				</form>
+			</section>
+		{/if}
+	</div>
 
 	<aside class="flex flex-col gap-6">
 		<form method="POST" action="?/profile" use:enhance={() => async ({ update }) => update({ reset: false })} class="card flex flex-col gap-4 p-5">
 			<h2 class="text-lg font-semibold">Din profil</h2>
 			<div class="flex items-center gap-3">
 				<Avatar user={{ ...data.user, color: myColor }} size={52} />
-				<input name="name" value={data.user.name} required class="flex-1" />
+				<input name="name" value={data.user.name} required class="min-w-0 flex-1" />
 			</div>
+			{#if data.user.avatar_url}
+				<label class="flex items-center gap-2 font-normal"><input type="checkbox" name="remove_photo" class="size-4" /> Använd färg i stället för Google-bild</label>
+			{/if}
 			<div class="flex flex-wrap gap-2">
 				{#each colors as c}<button type="button" aria-label={c} onclick={() => (myColor = c)} class="size-7 rounded-full ring-offset-2 transition dark:ring-offset-moss-950 {myColor === c ? 'ring-2 ring-stone-400' : ''}" style="background:{c}"></button>{/each}
 			</div>
 			<input type="hidden" name="color" value={myColor} />
+			{#if data.user.email}<p class="text-xs text-stone-500">Inloggad via Google: {data.user.email}</p>{/if}
 			{#if form?.profileOk}<p class="text-sm text-moss-600">{form.profileOk}</p>{/if}
 			{#if form?.profileError}<p class="text-sm text-red-600">{form.profileError}</p>{/if}
 			<button class="btn self-end">Spara</button>
 		</form>
 
 		<form method="POST" action="?/password" use:enhance class="card flex flex-col gap-3 p-5">
-			<h2 class="text-lg font-semibold">Byt lösenord</h2>
+			<h2 class="text-lg font-semibold">{data.user.hasPassword ? 'Byt lösenord' : 'Lägg till lösenord'}</h2>
 			<input type="text" name="username" value={data.user.username} autocomplete="username" class="hidden" />
-			<input name="current" type="password" placeholder="Nuvarande" autocomplete="current-password" required />
+			{#if data.user.hasPassword}<input name="current" type="password" placeholder="Nuvarande" autocomplete="current-password" required />{/if}
 			<input name="next" type="password" placeholder="Nytt (minst 8 tecken)" autocomplete="new-password" minlength="8" required />
+			{#if !data.user.hasPassword}<p class="text-xs text-stone-500">Valfritt. Användarnamn: <b>{data.user.username}</b></p>{/if}
 			{#if form?.pwOk}<p class="text-sm text-moss-600">{form.pwOk}</p>{/if}
 			{#if form?.pwError}<p class="text-sm text-red-600">{form.pwError}</p>{/if}
-			<button class="btn self-end">Byt</button>
+			<button class="btn self-end">Spara</button>
 		</form>
 
 		<form method="POST" action="/logout">

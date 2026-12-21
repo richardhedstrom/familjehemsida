@@ -85,8 +85,44 @@ const migrations = [
 		added_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
 		created_at INTEGER NOT NULL DEFAULT (unixepoch())
 	);
+	`,
+	`
+	ALTER TABLE users ADD COLUMN role TEXT NOT NULL DEFAULT 'boende';
+	ALTER TABLE users ADD COLUMN status TEXT NOT NULL DEFAULT 'active';
+	ALTER TABLE users ADD COLUMN email TEXT;
+	ALTER TABLE users ADD COLUMN google_sub TEXT;
+	ALTER TABLE users ADD COLUMN avatar_url TEXT;
+	ALTER TABLE users ADD COLUMN last_seen INTEGER;
+	CREATE UNIQUE INDEX users_google ON users(google_sub) WHERE google_sub IS NOT NULL;
+	CREATE INDEX users_email ON users(email COLLATE NOCASE);
+	UPDATE users SET role = 'admin' WHERE is_admin = 1;
+	CREATE TABLE invites (
+		id INTEGER PRIMARY KEY,
+		token TEXT NOT NULL UNIQUE,
+		name TEXT,
+		role TEXT NOT NULL DEFAULT 'gast',
+		uses_left INTEGER NOT NULL DEFAULT 1,
+		created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+		created_at INTEGER NOT NULL DEFAULT (unixepoch()),
+		expires_at INTEGER NOT NULL
+	);
+	CREATE TABLE house_photos (
+		id INTEGER PRIMARY KEY,
+		url TEXT NOT NULL,
+		caption TEXT,
+		sort INTEGER NOT NULL DEFAULT 0,
+		created_at INTEGER NOT NULL DEFAULT (unixepoch())
+	);
+	CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT);
 	`
 ];
+
+export function getSetting(key, fallback = null) {
+	return db.prepare('SELECT value FROM settings WHERE key = ?').get(key)?.value ?? fallback;
+}
+export function setSetting(key, value) {
+	db.prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').run(key, value);
+}
 
 const version = db.pragma('user_version', { simple: true });
 for (let v = version; v < migrations.length; v++) {
