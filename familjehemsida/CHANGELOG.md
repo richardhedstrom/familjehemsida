@@ -1,5 +1,8 @@
 # Ändringar
 
+## 0.4.1
+- Kalenderadressen kontrolleras direkt när du sparar, och du får ett begripligt fel (t.ex. om det är den publika adressen i stället för den hemliga). Mellanslag i adressen tas bort.
+
 ## 0.4.0
 - Ny sida **Hemma** (bara för boende): väder, vem som är hemma, elpris per timme, elkostnad idag och hittills i månaden, värmepump, innetemperaturer och kamera (live).
 - Startsidan visar en statusrad med utetemperatur, elpris, el idag och vem som är hemma, samt de närmaste kalenderhändelserna.

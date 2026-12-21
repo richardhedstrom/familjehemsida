@@ -5,6 +5,7 @@ import { createInvite } from '$lib/server/invites.js';
 import { housePhotos, loginPhotoEnabled } from '$lib/server/house.js';
 import { baseUrl, googleEnabled } from '$lib/server/google.js';
 import { int, str } from '$lib/server/util.js';
+import { testCalendar } from '$lib/server/calendar.js';
 import { ROLES } from '$lib/roles.js';
 
 const COLOR = /^#[0-9a-f]{6}$/i;
@@ -99,8 +100,15 @@ export const actions = {
 		setSetting('login_photo', (await request.formData()).get('on') ? '1' : '0');
 	},
 	calendar: async ({ request, locals }) => {
-		const url = str(await request.formData(), 'ical_url', { max: 1000 });
-		if (url && !/^(https|webcal):\/\/[^\s]+$/i.test(url)) return fail(400, { calError: 'Adressen ska börja med https:// och sluta på .ics' });
+		const url = str(await request.formData(), 'ical_url', { max: 1000 }).replace(/\s+/g, '');
+		if (url && !/^(https|webcal):\/\/\S+$/i.test(url)) return fail(400, { calError: 'Adressen ska börja med https:// och sluta på .ics' });
+		if (url) {
+			try {
+				await testCalendar(url);
+			} catch (e) {
+				return fail(400, { calError: e.message });
+			}
+		}
 		db.prepare('UPDATE users SET ical_url = ? WHERE id = ?').run(url || null, locals.user.id);
 		return { calOk: url ? 'Kalendern är kopplad' : 'Kalendern är bortkopplad' };
 	},

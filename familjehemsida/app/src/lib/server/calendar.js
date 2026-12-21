@@ -5,10 +5,30 @@ import { db } from './db.js';
 const cache = new Map(); // url -> { at, events }
 const TTL = 10 * 60000;
 
+const normalize = (url) => url.replace(/\s+/g, '').replace(/^webcal:/i, 'https:');
+
+/** Hämtar och kontrollerar en adress direkt när den sparas. Kastar ett begripligt fel. */
+export async function testCalendar(url) {
+	cache.delete(url);
+	let res;
+	try {
+		res = await fetch(normalize(url), { signal: AbortSignal.timeout(15000) });
+	} catch {
+		throw new Error('Kunde inte nå adressen. Kontrollera att hela adressen kom med.');
+	}
+	if (res.status === 404 && /\/public\//.test(url))
+		throw new Error('Google svarar 404. Det är den publika adressen. Använd "Hemlig adress i iCal-format" (innehåller /private-).');
+	if (res.status === 404) throw new Error('Google svarar 404. Adressen är fel eller har bytts ut. Kopiera den hemliga iCal-adressen igen.');
+	if (!res.ok) throw new Error(`Kalendern svarade ${res.status}`);
+	const text = await res.text();
+	if (!text.includes('BEGIN:VCALENDAR')) throw new Error('Adressen gav inte en kalender. Använd adressen som slutar på .ics.');
+	return Object.values(ical.sync.parseICS(text)).filter((e) => e.type === 'VEVENT').length;
+}
+
 async function load(url) {
 	const c = cache.get(url);
 	if (c && Date.now() - c.at < TTL) return c.data;
-	const res = await fetch(url.replace(/^webcal:/, 'https:'), { signal: AbortSignal.timeout(15000) });
+	const res = await fetch(normalize(url), { signal: AbortSignal.timeout(15000) });
 	if (!res.ok) throw new Error(`Kalendern svarade ${res.status}`);
 	const data = ical.sync.parseICS(await res.text());
 	cache.set(url, { at: Date.now(), data });
