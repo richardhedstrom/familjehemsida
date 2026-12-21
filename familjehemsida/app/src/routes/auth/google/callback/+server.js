@@ -7,7 +7,7 @@ import { randomColor, uniqueUsername } from '$lib/server/users.js';
 
 const fail = (msg) => redirect(303, `/login?fel=${encodeURIComponent(msg)}`);
 
-export async function GET({ url, cookies }) {
+export async function GET({ url, cookies, locals }) {
 	let saved;
 	try {
 		saved = JSON.parse(cookies.get('g_oauth') ?? '');
@@ -26,6 +26,17 @@ export async function GET({ url, cookies }) {
 	}
 
 	const email = claims.email.toLowerCase();
+
+	// Koppla Google till det konto man redan är inloggad på
+	if (saved.link && locals.user) {
+		const other = db.prepare('SELECT id FROM users WHERE google_sub = ? AND id != ?').get(claims.sub, locals.user.id);
+		if (other) redirect(303, `/familj?fel=${encodeURIComponent('Det Google-kontot hör redan till en annan användare')}`);
+		db.prepare('UPDATE users SET google_sub = ?, email = ?, avatar_url = COALESCE(avatar_url, ?) WHERE id = ?').run(
+			claims.sub, email, claims.picture ?? null, locals.user.id
+		);
+		redirect(303, '/familj');
+	}
+
 	let user =
 		db.prepare('SELECT id FROM users WHERE google_sub = ?').get(claims.sub) ??
 		db.prepare('SELECT id FROM users WHERE email = ? AND google_sub IS NULL').get(email);

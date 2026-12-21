@@ -3,7 +3,7 @@ import { db, setSetting } from '$lib/server/db.js';
 import { hashPassword, verifyPassword } from '$lib/server/auth.js';
 import { createInvite } from '$lib/server/invites.js';
 import { housePhotos, loginPhotoEnabled } from '$lib/server/house.js';
-import { baseUrl } from '$lib/server/google.js';
+import { baseUrl, googleEnabled } from '$lib/server/google.js';
 import { int, str } from '$lib/server/util.js';
 import { ROLES } from '$lib/roles.js';
 
@@ -14,9 +14,10 @@ export function load({ locals, url }) {
 	const members = db
 		.prepare("SELECT id, username, name, color, role, email, avatar_url, last_seen, password_hash != '' AS hasPassword FROM users WHERE status = 'active' ORDER BY role = 'gast', name")
 		.all();
-	if (!locals.user.isAdmin) return { members };
+	const common = { members, google: googleEnabled(url), linkError: url.searchParams.get('fel') };
+	if (!locals.user.isAdmin) return common;
 	return {
-		members,
+		...common,
 		pendingUsers: db.prepare("SELECT id, name, email, avatar_url, color, created_at FROM users WHERE status = 'pending' ORDER BY created_at").all(),
 		invites: db
 			.prepare('SELECT id, token, name, role, uses_left, expires_at FROM invites WHERE uses_left > 0 AND expires_at > unixepoch() ORDER BY created_at DESC')

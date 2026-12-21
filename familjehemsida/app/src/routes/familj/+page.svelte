@@ -218,7 +218,12 @@
 				{#each colors as c}<button type="button" aria-label={c} onclick={() => (myColor = c)} class="size-7 rounded-full ring-offset-2 transition dark:ring-offset-moss-950 {myColor === c ? 'ring-2 ring-stone-400' : ''}" style="background:{c}"></button>{/each}
 			</div>
 			<input type="hidden" name="color" value={myColor} />
-			{#if data.user.email}<p class="text-xs text-stone-500">Inloggad via Google: {data.user.email}</p>{/if}
+			{#if data.user.email}
+				<p class="text-xs text-stone-500">Kopplad till Google: {data.user.email}</p>
+			{:else if data.google}
+				<a href="/auth/google?link" data-sveltekit-reload class="btn-ghost justify-start border border-stone-200 dark:border-white/10">Koppla mitt Google-konto</a>
+			{/if}
+			{#if data.linkError}<p class="text-sm text-red-600">{data.linkError}</p>{/if}
 			{#if form?.profileOk}<p class="text-sm text-moss-600">{form.profileOk}</p>{/if}
 			{#if form?.profileError}<p class="text-sm text-red-600">{form.profileError}</p>{/if}
 			<button class="btn self-end">Spara</button>

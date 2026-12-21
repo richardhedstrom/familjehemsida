@@ -8,7 +8,8 @@ export function GET({ url, cookies }) {
 	const verifier = crypto.randomBytes(32).toString('base64url');
 	const invite = url.searchParams.get('invite') ?? '';
 	const next = url.searchParams.get('next') ?? '';
-	cookies.set('g_oauth', JSON.stringify({ state, verifier, invite, next }), {
+	const link = url.searchParams.has('link');
+	cookies.set('g_oauth', JSON.stringify({ state, verifier, invite, next, link }), {
 		path: '/auth/google',
 		httpOnly: true,
 		sameSite: 'lax',
