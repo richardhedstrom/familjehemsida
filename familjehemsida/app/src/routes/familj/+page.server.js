@@ -15,8 +15,9 @@ export function load({ locals, url }) {
 	const members = db
 		.prepare("SELECT id, username, name, color, role, email, avatar_url, last_seen, password_hash != '' AS hasPassword FROM users WHERE status = 'active' ORDER BY role = 'gast', name")
 		.all();
-	const prefs = db.prepare('SELECT notify_posts, notify_comments, ical_url FROM users WHERE id = ?').get(locals.user.id);
-	const common = { members, prefs, google: googleEnabled(url), linkError: url.searchParams.get('fel') };
+	const prefs = db.prepare('SELECT notify_posts, notify_comments FROM users WHERE id = ?').get(locals.user.id);
+	const calendars = db.prepare('SELECT id, name, color, url FROM calendars WHERE user_id = ? ORDER BY id').all(locals.user.id).map((c) => ({ ...c, url: c.url.replace(/(private-)[^/]+/, '$1…') }));
+	const common = { members, prefs, calendars, google: googleEnabled(url), linkError: url.searchParams.get('fel') };
 	if (!locals.user.isAdmin) return common;
 	return {
 		...common,
@@ -99,18 +100,25 @@ export const actions = {
 		admin(locals);
 		setSetting('login_photo', (await request.formData()).get('on') ? '1' : '0');
 	},
-	calendar: async ({ request, locals }) => {
-		const url = str(await request.formData(), 'ical_url', { max: 1000 }).replace(/\s+/g, '');
-		if (url && !/^(https|webcal):\/\/\S+$/i.test(url)) return fail(400, { calError: 'Adressen ska börja med https:// och sluta på .ics' });
-		if (url) {
-			try {
-				await testCalendar(url);
-			} catch (e) {
-				return fail(400, { calError: e.message });
-			}
+	addCalendar: async ({ request, locals }) => {
+		if (locals.user.role === 'gast') error(403);
+		const f = await request.formData();
+		const url = str(f, 'url', { max: 1000 }).replace(/\s+/g, '');
+		const name = str(f, 'name', { max: 40 }) || 'Kalender';
+		const color = COLOR.test(f.get('color') ?? '') ? f.get('color') : locals.user.color;
+		if (!/^(https?|webcal):\/\/\S+$/i.test(url)) return fail(400, { calError: 'Adressen ska börja med https:// och sluta på .ics' });
+		try {
+			await testCalendar(url);
+		} catch (e) {
+			return fail(400, { calError: e.message });
 		}
-		db.prepare('UPDATE users SET ical_url = ? WHERE id = ?').run(url || null, locals.user.id);
-		return { calOk: url ? 'Kalendern är kopplad' : 'Kalendern är bortkopplad' };
+		db.prepare('INSERT INTO calendars (user_id, name, url, color) VALUES (?, ?, ?, ?)').run(locals.user.id, name, url, color);
+		return { calOk: `${name} är kopplad` };
+	},
+	deleteCalendar: async ({ request, locals }) => {
+		const id = int((await request.formData()).get('id'));
+		db.prepare('DELETE FROM calendars WHERE id = ? AND user_id = ?').run(id, locals.user.id);
+		return { calOk: 'Kalendern är bortkopplad' };
 	},
 	price: async ({ request, locals }) => {
 		admin(locals);

@@ -145,7 +145,7 @@
 					<div class="card divide-y divide-stone-100 dark:divide-white/5">
 						{#each data.upcoming as e}
 							<div class="flex items-center gap-3 px-4 py-2.5">
-								<span class="h-8 w-1 rounded-full" style="background:{e.whos[0].color}"></span>
+								<span class="h-8 w-1 rounded-full" style="background:{e.cals[0].color}"></span>
 								<div class="min-w-0 flex-1">
 									<div class="truncate text-sm font-medium">{e.title}</div>
 									<div class="text-xs text-stone-500">{e.allDay ? new Date(e.start + 'T12:00:00').toLocaleDateString('sv-SE', { weekday: 'short' }) + ' · heldag' : new Date(e.start).toLocaleString('sv-SE', { weekday: 'short', hour: '2-digit', minute: '2-digit' })}</div>

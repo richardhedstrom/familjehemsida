@@ -18,7 +18,7 @@ export async function testCalendar(url) {
 	}
 	if (res.status === 404 && /\/public\//.test(url))
 		throw new Error('Google svarar 404. Det är den publika adressen. Använd "Hemlig adress i iCal-format" (innehåller /private-).');
-	if (res.status === 404) throw new Error('Google svarar 404. Adressen är fel eller har bytts ut. Kopiera den hemliga iCal-adressen igen.');
+	if (res.status === 404) throw new Error('Kalendern svarar 404 (finns inte). Adressen är fel eller har bytts ut. Kopiera den hemliga iCal-adressen igen.');
 	if (!res.ok) throw new Error(`Kalendern svarade ${res.status}`);
 	const text = await res.text();
 	if (!text.includes('BEGIN:VCALENDAR')) throw new Error('Adressen gav inte en kalender. Använd adressen som slutar på .ics.');
@@ -37,13 +37,15 @@ async function load(url) {
 
 /** Alla händelser i intervallet, sorterade. Heldagshändelser har `allDay` och datum som 'YYYY-MM-DD'. */
 export async function events(from, to) {
-	const users = db.prepare("SELECT id, name, color, avatar_url, ical_url FROM users WHERE ical_url IS NOT NULL AND ical_url != '' AND status = 'active'").all();
+	const cals = db
+		.prepare("SELECT c.id AS cid, c.name AS cname, c.url, c.color AS ccolor, u.id, u.name, u.color, u.avatar_url FROM calendars c JOIN users u ON u.id = c.user_id WHERE u.status = 'active'")
+		.all();
 	const out = [];
 	const errors = [];
 	await Promise.all(
-		users.map(async (u) => {
+		cals.map(async (u) => {
 			try {
-				const data = await load(u.ical_url);
+				const data = await load(u.url);
 				for (const ev of Object.values(data)) {
 					if (ev.type !== 'VEVENT' || ev.status === 'CANCELLED') continue;
 					let inst;
@@ -61,12 +63,13 @@ export async function events(from, to) {
 							allDay,
 							start: allDay ? day(i.start) : i.start.getTime(),
 							end: allDay ? day(i.end ?? i.start) : (i.end ?? i.start).getTime(),
-							who: { id: u.id, name: u.name, color: u.color, avatar_url: u.avatar_url }
+							who: { id: u.id, name: u.name, color: u.color, avatar_url: u.avatar_url },
+							cal: { name: u.cname, color: u.ccolor }
 						});
 					}
 				}
 			} catch (e) {
-				errors.push(`${u.name}: ${e.message}`);
+				errors.push(`${u.name} (${u.cname}): ${e.message}`);
 			}
 		})
 	);
@@ -77,8 +80,10 @@ export async function events(from, to) {
 		if (merged.has(k)) {
 			const m = merged.get(k);
 			if (!m.whos.some((w) => w.id === e.who.id)) m.whos.push(e.who);
-		} else merged.set(k, { ...e, whos: [e.who] });
+			if (!m.cals.some((c) => c.name === e.cal.name)) m.cals.push(e.cal);
+		} else merged.set(k, { ...e, whos: [e.who], cals: [e.cal] });
 	}
 	const key = (e) => (e.allDay ? new Date(e.start + 'T00:00:00').getTime() - 1 : e.start);
-	return { events: [...merged.values()].sort((a, b) => key(a) - key(b)), errors };
+	const multi = cals.length > new Set(cals.map((c) => c.id)).size; // någon har fler än en kalender
+	return { events: [...merged.values()].sort((a, b) => key(a) - key(b)), errors, multi };
 }

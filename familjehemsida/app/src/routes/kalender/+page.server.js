@@ -7,6 +7,6 @@ export async function load({ url }) {
 	from.setHours(0, 0, 0, 0);
 	const to = new Date(from.getTime() + days * 86400000);
 	const r = await events(from, to);
-	const connected = db.prepare("SELECT name, color, avatar_url, ical_url IS NOT NULL AND ical_url != '' AS on_ FROM users WHERE role != 'gast' AND status = 'active'").all();
+	const connected = db.prepare("SELECT name, color, avatar_url, EXISTS (SELECT 1 FROM calendars c WHERE c.user_id = users.id) AS on_ FROM users WHERE role != 'gast' AND status = 'active'").all();
 	return { ...r, days, connected };
 }

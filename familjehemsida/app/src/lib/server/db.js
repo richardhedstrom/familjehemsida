@@ -156,6 +156,17 @@ const migrations = [
 	`
 	CREATE TABLE energy_readings (ts INTEGER PRIMARY KEY, kwh REAL NOT NULL);
 	CREATE TABLE spot_prices (ts INTEGER PRIMARY KEY, dur INTEGER NOT NULL, sek REAL NOT NULL);
+	`,
+	`
+	CREATE TABLE calendars (
+		id INTEGER PRIMARY KEY,
+		user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+		name TEXT NOT NULL,
+		url TEXT NOT NULL,
+		color TEXT NOT NULL
+	);
+	INSERT INTO calendars (user_id, name, url, color)
+		SELECT id, 'Privat', ical_url, color FROM users WHERE ical_url IS NOT NULL AND ical_url != '';
 	`
 ];
 

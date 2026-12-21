@@ -57,10 +57,11 @@
 					<div class="card divide-y divide-stone-100 dark:divide-white/5">
 						{#each evs as e}
 							<div class="flex gap-3 px-4 py-3">
-								<div class="w-1 shrink-0 rounded-full" style="background:{e.whos[0].color}"></div>
+								<div class="w-1 shrink-0 rounded-full" style="background:{e.cals[0].color}"></div>
 								<div class="w-14 shrink-0 text-sm text-stone-500 tabular-nums">{e.allDay ? 'Heldag' : time(e.start)}</div>
 								<div class="min-w-0 flex-1">
 									<div class="font-medium">{e.title}</div>
+									{#if data.multi}<div class="text-xs text-stone-400">{e.cals.map((c) => c.name).join(' · ')}</div>{/if}
 									{#if e.location}<div class="flex items-center gap-1 truncate text-xs text-stone-500"><MapPin size={11} />{e.location}</div>{/if}
 									{#if !e.allDay}<div class="text-xs text-stone-400">till {time(e.end)}</div>{:else if multi(e)}<div class="text-xs text-stone-400">till {new Date(new Date(e.end + 'T12:00:00').getTime() - 86400000).toLocaleDateString('sv-SE', { day: 'numeric', month: 'short' })}</div>{/if}
 								</div>

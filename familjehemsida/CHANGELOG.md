@@ -1,5 +1,10 @@
 # Ändringar
 
+## 0.5.0
+- Flera kalendrar per person, t.ex. Privat och Jobb, var och en med eget namn och egen färg. Läggs till under Familjen → Mina kalendrar.
+- Kalendern visar vilken kalender en händelse kommer från. Färgen på strecket följer kalendern.
+- En redan kopplad kalender flyttas över automatiskt med namnet "Privat".
+
 ## 0.4.1
 - Kalenderadressen kontrolleras direkt när du sparar, och du får ett begripligt fel (t.ex. om det är den publika adressen i stället för den hemliga). Mellanslag i adressen tas bort.
 

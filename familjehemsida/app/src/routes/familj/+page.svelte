@@ -2,6 +2,7 @@
 	import { enhance } from '$app/forms';
 	import { invalidateAll } from '$app/navigation';
 	import { LogOut, Trash2, KeyRound, Send, Copy, Check, Share2, ImagePlus, Loader2, UserCheck, X, Link2 } from '@lucide/svelte';
+	const CAL_COLORS = ['#2f5d46', '#c2663a', '#3b6ea5', '#8a5aa8', '#b08a2e'];
 	import Avatar from '$lib/components/Avatar.svelte';
 	import NotifySettings from '$lib/components/NotifySettings.svelte';
 	import { ROLES } from '$lib/roles.js';
@@ -233,14 +234,44 @@
 		<NotifySettings prefs={data.prefs} />
 
 		{#if data.user.role !== 'gast'}
-			<form id="kalender" method="POST" action="?/calendar" use:enhance={() => async ({ update }) => update({ reset: false })} class="card flex flex-col gap-3 p-5">
-				<h2 class="text-lg font-semibold">Min kalender</h2>
-				<p class="text-xs text-stone-500">Google Kalender på datorn → ⚙ Inställningar → välj din kalender → <b>Hemlig adress i iCal-format</b>. Kopiera och klistra in här. Bara ni som bor här ser kalendern.</p>
-				<input name="ical_url" value={data.prefs.ical_url ?? ''} placeholder="https://calendar.google.com/calendar/ical/…/basic.ics" class="text-sm" />
-				{#if form?.calOk}<p class="text-sm text-moss-600">{form.calOk}</p>{/if}
-				{#if form?.calError}<p class="text-sm text-red-600">{form.calError}</p>{/if}
-				<button class="btn self-end">Spara</button>
-			</form>
+			<section id="kalender" class="card flex flex-col gap-3 p-5">
+				<h2 class="text-lg font-semibold">Mina kalendrar</h2>
+				{#if data.calendars.length}
+					<ul class="divide-y divide-stone-100 dark:divide-white/5">
+						{#each data.calendars as c (c.id)}
+							<li class="flex items-center gap-3 py-2">
+								<span class="h-3 w-3 shrink-0 rounded-full" style="background:{c.color}"></span>
+								<div class="min-w-0 flex-1">
+									<div class="font-medium">{c.name}</div>
+									<div class="truncate text-xs text-stone-400">{c.url}</div>
+								</div>
+								<form method="POST" action="?/deleteCalendar" use:enhance>
+									<input type="hidden" name="id" value={c.id} />
+									<button class="btn-ghost p-2" aria-label="Ta bort {c.name}"><Trash2 size={16} /></button>
+								</form>
+							</li>
+						{/each}
+					</ul>
+				{/if}
+				<form method="POST" action="?/addCalendar" use:enhance={() => async ({ result, update }) => update({ reset: result.type === 'success' })} class="flex flex-col gap-3 rounded-xl bg-stone-50 p-3 dark:bg-white/5">
+					<div class="flex gap-2">
+						<input name="name" placeholder="Namn, t.ex. Jobb" maxlength="40" class="min-w-0 flex-1 text-sm" />
+						<div class="flex items-center gap-1">
+							{#each CAL_COLORS as col, i}
+								<label class="cursor-pointer">
+									<input type="radio" name="color" value={col} checked={i === data.calendars.length % CAL_COLORS.length} class="peer sr-only" />
+									<span class="block h-6 w-6 rounded-full ring-offset-2 peer-checked:ring-2 peer-checked:ring-stone-400" style="background:{col}"></span>
+								</label>
+							{/each}
+						</div>
+					</div>
+					<input name="url" required placeholder="Hemlig iCal-adress (…/basic.ics)" class="text-sm" />
+					<p class="text-xs text-stone-500">Google Kalender på datorn → ⚙ Inställningar → välj kalendern → <b>Hemlig adress i iCal-format</b>. Outlook: Inställningar → Kalender → Delade kalendrar → Publicera → ICS-länk. Bara ni som bor här ser kalendrarna.</p>
+					{#if form?.calOk}<p class="text-sm text-moss-600">{form.calOk}</p>{/if}
+					{#if form?.calError}<p class="text-sm text-red-600">{form.calError}</p>{/if}
+					<button class="btn self-end">Lägg till kalender</button>
+				</form>
+			</section>
 		{/if}
 
 		{#if data.user.isAdmin}
