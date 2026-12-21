@@ -5,7 +5,9 @@ import { env } from '$env/dynamic/private';
 export function googleEnabled(url) {
 	if (!env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET) return false;
 	try {
-		return !env.PUBLIC_URL || new URL(env.PUBLIC_URL).origin === url.origin;
+		if (env.PUBLIC_URL) return new URL(env.PUBLIC_URL).origin === url.origin;
+		// Utan public_url: bara via https och ett riktigt domännamn (Google godtar inte IP-adresser i hemnätet)
+		return url.protocol === 'https:' && !/^[\d.]+$|^\[/.test(url.hostname);
 	} catch {
 		return false;
 	}
