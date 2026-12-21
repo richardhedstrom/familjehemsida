@@ -8,6 +8,5 @@ export const isResident = (u) => u?.role === 'admin' || u?.role === 'boende';
 export const isAdmin = (u) => u?.role === 'admin';
 
 /** Sökvägar som bara boende får se. */
-export const RESIDENT_ONLY = ['/listor', '/praktiskt', '/berattelser/ny', '/api/upload'];
-export const residentOnly = (path) =>
-	RESIDENT_ONLY.some((p) => path === p || path.startsWith(p + '/')) || /^\/berattelser\/\d+\/redigera/.test(path);
+export const RESIDENT_ONLY = ['/listor', '/praktiskt', '/hemma', '/kalender', '/api/ha'];
+export const residentOnly = (path) => RESIDENT_ONLY.some((p) => path === p || path.startsWith(p + '/'));

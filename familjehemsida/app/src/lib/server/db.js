@@ -114,6 +114,44 @@ const migrations = [
 		created_at INTEGER NOT NULL DEFAULT (unixepoch())
 	);
 	CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT);
+	`,
+	`
+	CREATE TABLE story_images (
+		id INTEGER PRIMARY KEY,
+		story_id INTEGER NOT NULL REFERENCES stories(id) ON DELETE CASCADE,
+		url TEXT NOT NULL,
+		width INTEGER,
+		height INTEGER,
+		sort INTEGER NOT NULL DEFAULT 0
+	);
+	CREATE INDEX story_images_story ON story_images(story_id, sort);
+	CREATE TABLE likes (
+		story_id INTEGER NOT NULL REFERENCES stories(id) ON DELETE CASCADE,
+		user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+		created_at INTEGER NOT NULL DEFAULT (unixepoch()),
+		PRIMARY KEY (story_id, user_id)
+	);
+	CREATE TABLE comments (
+		id INTEGER PRIMARY KEY,
+		story_id INTEGER NOT NULL REFERENCES stories(id) ON DELETE CASCADE,
+		user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
+		body TEXT NOT NULL,
+		created_at INTEGER NOT NULL DEFAULT (unixepoch())
+	);
+	CREATE INDEX comments_story ON comments(story_id, created_at);
+	CREATE TABLE push_subs (
+		id INTEGER PRIMARY KEY,
+		user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+		endpoint TEXT NOT NULL UNIQUE,
+		p256dh TEXT NOT NULL,
+		auth TEXT NOT NULL,
+		created_at INTEGER NOT NULL DEFAULT (unixepoch())
+	);
+	ALTER TABLE users ADD COLUMN notify_posts INTEGER NOT NULL DEFAULT 1;
+	ALTER TABLE users ADD COLUMN notify_comments INTEGER NOT NULL DEFAULT 1;
+	ALTER TABLE users ADD COLUMN ical_url TEXT;
+	ALTER TABLE items ADD COLUMN section TEXT;
+	ALTER TABLE lists ADD COLUMN kind TEXT NOT NULL DEFAULT 'todo';
 	`
 ];
 

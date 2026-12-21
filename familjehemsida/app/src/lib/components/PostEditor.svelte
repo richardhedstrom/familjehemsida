@@ -1,0 +1,100 @@
+<script>
+	import { enhance } from '$app/forms';
+	import { ImagePlus, Loader2, MapPin, CalendarDays, X, ChevronLeft, ChevronRight } from '@lucide/svelte';
+
+	let { story = {}, form, submitLabel = 'Publicera' } = $props();
+
+	let title = $state(story.title ?? '');
+	let place = $state(story.place ?? '');
+	let tripDate = $state(story.trip_date ?? '');
+	let body = $state(story.body ?? '');
+	let images = $state((story.images ?? []).map((i) => i.url));
+	let uploading = $state(0);
+	let uploadError = $state('');
+	let saving = $state(false);
+	let fileInput;
+
+	async function upload(files) {
+		uploadError = '';
+		// Laddar upp två i taget för att inte överbelasta Pi:n
+		// och behåller ordningen bilderna valdes i.
+		const queue = files.map((file, i) => ({ file, i }));
+		const results = new Array(files.length);
+		uploading += files.length;
+		const worker = async () => {
+			while (queue.length) {
+				const { file, i } = queue.shift();
+				try {
+					const fd = new FormData();
+					fd.append('file', file);
+					const res = await fetch('/api/upload', { method: 'POST', body: fd });
+					if (!res.ok) throw new Error((await res.json().catch(() => ({}))).message ?? 'Uppladdningen misslyckades');
+					results[i] = (await res.json()).url;
+				} catch (e) {
+					uploadError = e.message;
+				} finally {
+					uploading--;
+				}
+			}
+		};
+		await Promise.all([worker(), worker()]);
+		images.push(...results.filter(Boolean));
+	}
+	const move = (i, d) => {
+		const j = i + d;
+		if (j < 0 || j >= images.length) return;
+		[images[i], images[j]] = [images[j], images[i]];
+	};
+</script>
+
+<form method="POST" use:enhance={() => { saving = true; return async ({ update }) => { await update(); saving = false; }; }} class="flex flex-col gap-5">
+	<!-- Bilder -->
+	<div>
+		{#if images.length}
+			<div class="-mx-4 flex snap-x gap-2 overflow-x-auto px-4 pb-2 sm:mx-0 sm:flex-wrap sm:px-0">
+				{#each images as img, i (img)}
+					<div class="group relative aspect-square w-28 shrink-0 snap-start overflow-hidden rounded-xl sm:w-32">
+						<img src={img.replace('.webp', '_t.webp')} alt="" class="size-full object-cover" />
+						{#if i === 0}<span class="absolute bottom-1.5 left-1.5 rounded-md bg-black/55 px-1.5 py-0.5 text-[10px] font-semibold text-white">Omslag</span>{/if}
+						<button type="button" aria-label="Ta bort" onclick={() => images.splice(i, 1)} class="absolute top-1.5 right-1.5 flex size-6 items-center justify-center rounded-full bg-black/55 text-white"><X size={14} /></button>
+						<div class="absolute right-1.5 bottom-1.5 flex gap-1">
+							{#if i > 0}<button type="button" aria-label="Flytta vänster" onclick={() => move(i, -1)} class="flex size-6 items-center justify-center rounded-full bg-black/55 text-white"><ChevronLeft size={14} /></button>{/if}
+							{#if i < images.length - 1}<button type="button" aria-label="Flytta höger" onclick={() => move(i, 1)} class="flex size-6 items-center justify-center rounded-full bg-black/55 text-white"><ChevronRight size={14} /></button>{/if}
+						</div>
+						<input type="hidden" name="images" value={img} />
+					</div>
+				{/each}
+				<button type="button" onclick={() => fileInput.click()} class="flex aspect-square w-28 shrink-0 flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-stone-300 text-stone-500 transition hover:border-moss-400 hover:text-moss-600 sm:w-32 dark:border-white/15">
+					{#if uploading}<Loader2 size={22} class="animate-spin" /><span class="text-xs">{uploading} kvar</span>{:else}<ImagePlus size={22} /><span class="text-xs">Fler</span>{/if}
+				</button>
+			</div>
+		{:else}
+			<button type="button" onclick={() => fileInput.click()} class="flex aspect-[16/9] w-full flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-stone-300 bg-white text-stone-500 transition hover:border-moss-400 hover:text-moss-600 dark:border-white/15 dark:bg-white/[0.03]">
+				{#if uploading}<Loader2 size={32} class="animate-spin" /><span class="text-sm font-medium">Laddar upp {uploading} bilder…</span>
+				{:else}<ImagePlus size={32} /><span class="text-sm font-medium">Välj bilder</span><span class="text-xs">Du kan välja flera på en gång</span>{/if}
+			</button>
+		{/if}
+		<input bind:this={fileInput} type="file" accept="image/*" multiple class="hidden" onchange={(e) => { upload([...e.currentTarget.files]); e.currentTarget.value = ''; }} />
+		{#if uploadError}<p class="mt-2 text-sm text-red-600">{uploadError}</p>{/if}
+	</div>
+
+	<input name="title" bind:value={title} placeholder="Rubrik" class="border-0 border-b border-stone-200 bg-transparent px-0 font-display text-2xl font-semibold shadow-none rounded-none focus:ring-0 dark:bg-transparent" />
+	<textarea name="body" bind:value={body} rows="5" placeholder="Berätta något… (valfritt)" class="resize-y leading-relaxed"></textarea>
+
+	<div class="grid gap-3 sm:grid-cols-2">
+		<div class="relative">
+			<MapPin size={16} class="absolute top-1/2 left-3.5 -translate-y-1/2 text-stone-400" />
+			<input name="place" bind:value={place} placeholder="Plats, t.ex. Lofoten" class="w-full pl-10" />
+		</div>
+		<div class="relative">
+			<CalendarDays size={16} class="absolute top-1/2 left-3.5 -translate-y-1/2 text-stone-400" />
+			<input type="date" name="trip_date" bind:value={tripDate} class="w-full pl-10" />
+		</div>
+	</div>
+
+	{#if form?.error}<p class="text-sm text-red-600">{form.error}</p>{/if}
+	<div class="flex justify-end gap-2">
+		<a href={story.id ? `/berattelser/${story.id}` : '/berattelser'} class="btn-ghost">Avbryt</a>
+		<button class="btn px-6" disabled={uploading > 0 || saving || (!images.length && !title.trim() && !body.trim())}>{saving ? 'Sparar…' : submitLabel}</button>
+	</div>
+</form>

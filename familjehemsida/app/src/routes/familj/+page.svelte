@@ -3,6 +3,7 @@
 	import { invalidateAll } from '$app/navigation';
 	import { LogOut, Trash2, KeyRound, Send, Copy, Check, Share2, ImagePlus, Loader2, UserCheck, X, Link2 } from '@lucide/svelte';
 	import Avatar from '$lib/components/Avatar.svelte';
+	import NotifySettings from '$lib/components/NotifySettings.svelte';
 	import { ROLES } from '$lib/roles.js';
 	import { relative } from '$lib/format.js';
 
@@ -228,6 +229,8 @@
 			{#if form?.profileError}<p class="text-sm text-red-600">{form.profileError}</p>{/if}
 			<button class="btn self-end">Spara</button>
 		</form>
+
+		<NotifySettings prefs={data.prefs} />
 
 		<form method="POST" action="?/password" use:enhance class="card flex flex-col gap-3 p-5">
 			<h2 class="text-lg font-semibold">{data.user.hasPassword ? 'Byt lösenord' : 'Lägg till lösenord'}</h2>

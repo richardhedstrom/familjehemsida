@@ -1,10 +1,10 @@
 <script>
-	import StoryEditor from '$lib/components/StoryEditor.svelte';
+	import PostEditor from '$lib/components/PostEditor.svelte';
 	let { form } = $props();
 </script>
 
-<svelte:head><title>Ny berättelse · Gundla mosse</title></svelte:head>
-<div class="mx-auto max-w-3xl">
-	<div class="eyebrow mb-2">Ny berättelse</div>
-	<StoryEditor {form} />
+<svelte:head><title>Nytt inlägg · Gundla mosse</title></svelte:head>
+<div class="mx-auto max-w-xl">
+	<h1 class="page-title mb-6">Nytt inlägg</h1>
+	<PostEditor {form} />
 </div>

@@ -1,16 +1,18 @@
 import { error, redirect } from '@sveltejs/kit';
 import { db } from '$lib/server/db.js';
-import { parseStory } from '$lib/server/stories.js';
+import { canEdit, parseStory, saveImages } from '$lib/server/stories.js';
 
 function get(id, user) {
 	const s = db.prepare('SELECT * FROM stories WHERE id = ?').get(id);
-	if (!s) error(404, 'Berättelsen finns inte');
-	if (s.author_id !== user.id && !user.isAdmin) error(403, 'Bara författaren kan redigera');
+	if (!s) error(404, 'Inlägget finns inte');
+	if (!canEdit(s, user)) error(403, 'Bara den som skrev inlägget kan ändra det');
 	return s;
 }
 
 export function load({ params, locals }) {
-	return { story: get(params.id, locals.user) };
+	const story = get(params.id, locals.user);
+	story.images = db.prepare('SELECT url FROM story_images WHERE story_id = ? ORDER BY sort, id').all(story.id);
+	return { story };
 }
 
 export const actions = {
@@ -21,6 +23,7 @@ export const actions = {
 		db.prepare('UPDATE stories SET title=?, place=?, trip_date=?, body=?, cover=?, updated_at=unixepoch() WHERE id=?').run(
 			s.title, s.place, s.trip_date, s.body, s.cover, params.id
 		);
+		saveImages(Number(params.id), s.images);
 		redirect(303, `/berattelser/${params.id}`);
 	}
 };

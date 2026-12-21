@@ -14,7 +14,8 @@ export function load({ locals, url }) {
 	const members = db
 		.prepare("SELECT id, username, name, color, role, email, avatar_url, last_seen, password_hash != '' AS hasPassword FROM users WHERE status = 'active' ORDER BY role = 'gast', name")
 		.all();
-	const common = { members, google: googleEnabled(url), linkError: url.searchParams.get('fel') };
+	const prefs = db.prepare('SELECT notify_posts, notify_comments FROM users WHERE id = ?').get(locals.user.id);
+	const common = { members, prefs, google: googleEnabled(url), linkError: url.searchParams.get('fel') };
 	if (!locals.user.isAdmin) return common;
 	return {
 		...common,
@@ -94,6 +95,10 @@ export const actions = {
 	loginPhoto: async ({ request, locals }) => {
 		admin(locals);
 		setSetting('login_photo', (await request.formData()).get('on') ? '1' : '0');
+	},
+	notify: async ({ request, locals }) => {
+		const f = await request.formData();
+		db.prepare('UPDATE users SET notify_posts = ?, notify_comments = ? WHERE id = ?').run(f.get('posts') ? 1 : 0, f.get('comments') ? 1 : 0, locals.user.id);
 	},
 	profile: async ({ request, locals }) => {
 		const f = await request.formData();

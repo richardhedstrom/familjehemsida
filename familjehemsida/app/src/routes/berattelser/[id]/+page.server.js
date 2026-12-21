@@ -1,24 +1,31 @@
-import { error, redirect } from '@sveltejs/kit';
+import { error, fail, redirect } from '@sveltejs/kit';
 import { db } from '$lib/server/db.js';
-import { md } from '$lib/server/markdown.js';
+import { post } from '$lib/server/feed.js';
+import { canEdit } from '$lib/server/stories.js';
+import { notifyComment } from '$lib/server/push.js';
+import { int, str } from '$lib/server/util.js';
 
-export function load({ params }) {
-	const s = db
-		.prepare(
-			`SELECT s.*, u.name AS author_name, u.color AS author_color
-			 FROM stories s LEFT JOIN users u ON u.id = s.author_id WHERE s.id = ?`
-		)
-		.get(params.id);
-	if (!s) error(404, 'Berättelsen finns inte');
-	return { story: s, html: md(s.body) };
+export function load({ params, locals }) {
+	const p = post(locals.user.id, Number(params.id));
+	if (!p) error(404, 'Inlägget finns inte');
+	return { post: p };
 }
 
 export const actions = {
+	comment: async ({ request, params, locals }) => {
+		const body = str(await request.formData(), 'body', { required: true, max: 2000 });
+		if (!body) return fail(400);
+		db.prepare('INSERT INTO comments (story_id, user_id, body) VALUES (?, ?, ?)').run(params.id, locals.user.id, body);
+		notifyComment(Number(params.id), locals.user, body)?.catch(() => {});
+	},
+	deleteComment: async ({ request, locals }) => {
+		const id = int((await request.formData()).get('id'));
+		const c = db.prepare('SELECT user_id FROM comments WHERE id = ?').get(id);
+		if (c && (c.user_id === locals.user.id || locals.user.isAdmin)) db.prepare('DELETE FROM comments WHERE id = ?').run(id);
+	},
 	delete: async ({ params, locals }) => {
 		const s = db.prepare('SELECT author_id FROM stories WHERE id = ?').get(params.id);
-		if (s && (s.author_id === locals.user.id || locals.user.isAdmin)) {
-			db.prepare('DELETE FROM stories WHERE id = ?').run(params.id);
-		}
+		if (canEdit(s, locals.user)) db.prepare('DELETE FROM stories WHERE id = ?').run(params.id);
 		redirect(303, '/berattelser');
 	}
 };

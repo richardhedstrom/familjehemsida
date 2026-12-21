@@ -1,0 +1,53 @@
+import { db } from './db.js';
+import { md } from './markdown.js';
+
+const imagesQ = db.prepare('SELECT url, width, height FROM story_images WHERE story_id = ? ORDER BY sort, id');
+const commentsQ = db.prepare(
+	`SELECT c.id, c.body, c.created_at, c.user_id, u.name, u.color, u.avatar_url
+	 FROM comments c LEFT JOIN users u ON u.id = c.user_id WHERE c.story_id = ? ORDER BY c.created_at`
+);
+
+const base = `
+	SELECT s.id, s.title, s.place, s.trip_date, s.body, s.cover, s.created_at, s.author_id,
+	       u.name AS author_name, u.color AS author_color, u.avatar_url AS author_avatar,
+	       (SELECT COUNT(*) FROM likes l WHERE l.story_id = s.id) AS likes,
+	       EXISTS (SELECT 1 FROM likes l WHERE l.story_id = s.id AND l.user_id = @me) AS liked,
+	       (SELECT COUNT(*) FROM comments c WHERE c.story_id = s.id) AS comment_count
+	FROM stories s LEFT JOIN users u ON u.id = s.author_id`;
+
+function images(s) {
+	const imgs = imagesQ.all(s.id);
+	return imgs.length ? imgs : s.cover ? [{ url: s.cover }] : [];
+}
+
+const stripImages = (body) => (body ?? '').replace(/!\[[^\]]*\]\([^)]*\)\s*/g, '').trim();
+
+export function feed(me, { before = null, limit = 8 } = {}) {
+	const rows = db
+		.prepare(`${base} WHERE (@before IS NULL OR s.id < @before) ORDER BY s.id DESC LIMIT @limit`)
+		.all({ me, before, limit: limit + 1 });
+	const more = rows.length > limit;
+	return {
+		more,
+		posts: rows.slice(0, limit).map((s) => {
+			const comments = commentsQ.all(s.id);
+			const text = stripImages(s.body);
+			return {
+				...s,
+				body: undefined,
+				images: images(s),
+				text: text.length > 600 ? text.slice(0, 600).replace(/\s\S*$/, '') + '…' : text,
+				long: text.length > 600,
+				comments: comments.slice(-2)
+			};
+		})
+	};
+}
+
+export function post(me, id) {
+	const s = db.prepare(`${base} WHERE s.id = @id`).get({ me, id });
+	if (!s) return null;
+	const imgs = imagesQ.all(s.id);
+	// Äldre berättelser har bilderna i texten; nya har dem i karusellen.
+	return { ...s, images: imgs.length ? imgs : [], html: md(s.body), comments: commentsQ.all(s.id) };
+}
