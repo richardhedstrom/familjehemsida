@@ -5,7 +5,10 @@ import { createSession, setSessionCookie } from '$lib/server/auth.js';
 import { consumeInvite, getInvite } from '$lib/server/invites.js';
 import { randomColor, uniqueUsername } from '$lib/server/users.js';
 
-const fail = (msg) => redirect(303, `/login?fel=${encodeURIComponent(msg)}`);
+const fail = (msg) => {
+	console.log('Google-inloggning misslyckades:', msg);
+	redirect(303, `/login?fel=${encodeURIComponent(msg)}`);
+};
 
 export async function GET({ url, cookies, locals }) {
 	let saved;
@@ -15,7 +18,7 @@ export async function GET({ url, cookies, locals }) {
 		fail('Inloggningen tog för lång tid, försök igen');
 	}
 	cookies.delete('g_oauth', { path: '/auth/google' });
-	if (url.searchParams.get('error')) fail('Inloggningen avbröts');
+	if (url.searchParams.get('error')) fail(`Inloggningen avbröts (${url.searchParams.get('error')})`);
 	if (!saved || url.searchParams.get('state') !== saved.state) fail('Ogiltig inloggning, försök igen');
 
 	let claims;

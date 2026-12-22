@@ -18,6 +18,14 @@ async function resetAdmin(password) {
 	const Database = (await import('better-sqlite3')).default;
 	const crypto = await import('node:crypto');
 	const db = new Database(OPTIONS.replace('options.json', 'familj.db'));
+	// Bara en gång per lösenord: annars nollställs lösenordet (och alla inloggningar) vid varje omstart
+	const fp = crypto.createHash('sha256').update('reset:' + password).digest('hex');
+	try {
+		if (db.prepare("SELECT value FROM settings WHERE key = 'reset_done'").get()?.value === fp) {
+			db.close();
+			return;
+		}
+	} catch {}
 	const salt = crypto.randomBytes(16);
 	const hash = `scrypt$${salt.toString('hex')}$${crypto.scryptSync(password, salt, 64).toString('hex')}`;
 	try {
@@ -26,6 +34,7 @@ async function resetAdmin(password) {
 			db.prepare('UPDATE users SET password_hash = ? WHERE id = ?').run(hash, a.id);
 			db.prepare('DELETE FROM sessions WHERE user_id = ?').run(a.id);
 		}
+		db.prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('reset_done', ?)").run(fp);
 		console.log(`!! Lösenordet återställt för: ${admins.map((a) => a.username).join(', ')}. Töm fältet reset_admin_password och starta om appen.`);
 	} catch (e) {
 		console.log('Kunde inte återställa lösenord:', e.message);

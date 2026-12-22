@@ -1,5 +1,9 @@
 # Ändringar
 
+## 0.6.2
+- Återställning av admin-lösenord via `reset_admin_password` sker nu bara en gång. Tidigare loggades du ut vid varje omstart så länge fältet var ifyllt.
+- Google-inloggningen loggar vad som händer, för enklare felsökning.
+
 ## 0.6.1
 - Fler reaktioner: 🎉 🥳 ☀️ 🏖️ 🌴 ☔ 🌧️ ❄️ 🍻 👍 🔥 🙏.
 - Värmepumpen visar samma läge som HA (driftsensorn) och kompressorns varvtal. IVT:s egen status sa felaktigt "vilar".

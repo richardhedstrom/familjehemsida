@@ -16,5 +16,7 @@ export function GET({ url, cookies }) {
 		secure: url.protocol === 'https:',
 		maxAge: 600
 	});
-	redirect(303, authorizeUrl(url, state, verifier));
+	const to = authorizeUrl(url, state, verifier);
+	console.log(`Google-inloggning startad från ${url.origin}, redirect_uri=${new URL(to).searchParams.get('redirect_uri')}, client_id=${new URL(to).searchParams.get('client_id')?.slice(0, 12)}…`);
+	redirect(303, to);
 }
