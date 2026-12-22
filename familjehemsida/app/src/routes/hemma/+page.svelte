@@ -1,7 +1,7 @@
 <script>
 	import { onMount } from 'svelte';
 	import { invalidateAll } from '$app/navigation';
-	import { Zap, Thermometer, Flame, Droplets, House, Video, X, Plug } from '@lucide/svelte';
+	import { Zap, Thermometer, Flame, Droplets, House, Video, X, Plug, Wifi, WifiOff, TriangleAlert } from '@lucide/svelte';
 	import WeatherCard from '$lib/components/WeatherCard.svelte';
 	import PriceChart from '$lib/components/PriceChart.svelte';
 
@@ -28,6 +28,13 @@
 		if (p.action === 'heating') return 'Värmer';
 		return MODES[p.mode] ?? p.mode;
 	}
+	const NET_STATE = { connected: 'Uppe', disconnected: 'Nere', heartbeat_missed: 'Svarar inte', upgrading: 'Uppdateras', provisioning: 'Konfigureras', pending: 'Ansluter', adopting: 'Ansluter', isolated: 'Isolerad', inform_error: 'Fel', adoption_failed: 'Fel', firmware_mismatch: 'Fel firmware', unavailable: 'Okänd', unknown: 'Okänd' };
+	const netDown = $derived(h.network?.devices.filter((d) => !d.up) ?? []);
+	const since = (t) => {
+		if (!t || isNaN(t)) return '';
+		const d = new Date(t), today = new Date().toDateString() === d.toDateString();
+		return today ? `sedan ${d.toLocaleTimeString('sv-SE', { hour: '2-digit', minute: '2-digit' })}` : `sedan ${d.toLocaleDateString('sv-SE', { day: 'numeric', month: 'short' })}`;
+	};
 	const kw = (w) => (w == null ? '–' : `${(w / 1000).toLocaleString('sv-SE', { maximumFractionDigits: 1 })} kW`);
 	const present = (s) => (s === 'home' ? 'Hemma' : s === 'not_home' ? 'Borta' : s === 'unknown' ? 'Okänt' : s);
 </script>
@@ -42,6 +49,15 @@
 {#if !h.available}
 	<div class="card p-8 text-center text-stone-500">Kunde inte nå Home Assistant{h.error ? `: ${h.error}` : ''}.</div>
 {:else}
+	{#if netDown.length}
+		<a href="#natverk" class="mb-5 flex items-start gap-3 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-red-800 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-200">
+			<TriangleAlert size={20} class="mt-0.5 shrink-0" />
+			<div>
+				<div class="font-semibold">{netDown.length === 1 ? `${netDown[0].name} är nere` : `${netDown.length} nätverksenheter är nere`}</div>
+				<div class="text-sm opacity-80">{netDown.map((d) => `${d.name}: ${(NET_STATE[d.state] ?? d.state).toLowerCase()} ${since(d.since)}`.trim()).join(' · ')}</div>
+			</div>
+		</a>
+	{/if}
 	<div class="grid gap-5 lg:grid-cols-2">
 		{#if data.weather}<WeatherCard w={data.weather} />{/if}
 
@@ -101,6 +117,26 @@
 						<div class="flex items-center justify-between"><span class="text-stone-600 dark:text-stone-400">{s.name}</span><span class="font-semibold tabular-nums">{deg(s.t)}</span></div>
 					{/each}
 				</div>
+			</div>
+		{/if}
+
+		{#if h.network}
+			<div id="natverk" class="card p-5">
+				<h2 class="mb-4 flex items-center gap-2 text-lg font-semibold">
+					{#if netDown.length}<WifiOff size={19} class="text-red-500" />{:else}<Wifi size={19} class="text-moss-500" />{/if} Nätverk
+				</h2>
+				<div class="mb-4 flex items-baseline gap-3">
+					<div class="font-display text-2xl font-semibold {netDown.length ? 'text-red-600 dark:text-red-400' : ''}">{h.network.up} av {h.network.devices.length}</div>
+					<div class="text-sm text-stone-500">{netDown.length ? 'enheter uppe' : 'enheter uppe, allt fungerar'}</div>
+				</div>
+				<div class="grid grid-flow-col grid-cols-2 gap-x-4 gap-y-1.5 text-sm" style="grid-template-rows: repeat({Math.ceil(h.network.devices.length / 2)}, auto)">
+					{#each h.network.devices as d}
+						<div class="flex items-center gap-2 {d.up ? 'text-stone-600 dark:text-stone-400' : 'font-semibold text-red-700 dark:text-red-300'}" title={NET_STATE[d.state] ?? d.state}>
+							<span class="size-2 shrink-0 rounded-full {d.up ? 'bg-moss-500' : 'animate-pulse bg-red-500'}"></span><span class="truncate">{d.name}</span>
+						</div>
+					{/each}
+				</div>
+				{#if h.network.clients != null}<div class="mt-4 text-xs text-stone-500">{h.network.clients} enheter anslutna till wifi</div>{/if}
 			</div>
 		{/if}
 

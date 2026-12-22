@@ -1,5 +1,9 @@
 # Ändringar
 
+## 0.7.0
+- Ny ruta **Nätverk** på Hemma: "9 av 9 enheter uppe" för router, switchar och accesspunkter (UniFi), samt antal enheter på wifi.
+- Går någon nätverksenhet ner visas en röd varning högst upp på Hemma och på startsidan, med namn och sedan när.
+
 ## 0.6.2
 - Återställning av admin-lösenord via `reset_admin_password` sker nu bara en gång. Tidigare loggades du ut vid varje omstart så länge fältet var ifyllt.
 - Google-inloggningen loggar vad som händer, för enklare felsökning.

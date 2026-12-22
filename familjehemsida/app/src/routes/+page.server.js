@@ -41,7 +41,7 @@ export async function load({ locals }) {
 		events(from, new Date(from.getTime() + 2 * 86400000)).catch(() => ({ events: [] }))
 	]);
 	const home = h.available
-		? { power: h.power, priceNow: h.energy.priceNow, todayKr: h.energy.today?.kr ?? null, persons: h.persons }
+		? { power: h.power, priceNow: h.energy.priceNow, todayKr: h.energy.today?.kr ?? null, netDown: h.network ? h.network.devices.filter((d) => !d.up).map((d) => d.name) : [], persons: h.persons }
 		: null;
 	return { ...base, guest: false, mine, stories: storiesQ(3), pinned, lists, home, upcoming: cal.events.slice(0, 6) };
 }

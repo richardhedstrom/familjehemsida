@@ -49,6 +49,9 @@ export async function entities() {
 			// Egen mallsensor i HA (t.ex. sensor.varmepump_drift = "Värme") – visar det HA visar
 			drift: find(/^sensor\..*(varmepump|heat_pump).*_drift$/)
 		},
+		// UniFi-utrustning: enum-sensorn "Tillstånd"/"State" med connected/disconnected
+		network: all.filter((s) => /^sensor\..*_(tillstand|state)(_\d+)?$/.test(s.entity_id) && Array.isArray(s.attributes.options) && s.attributes.options.includes('connected')),
+		wifiClients: all.filter((s) => /^sensor\..*_(klienter|clients)(_\d+)?$/.test(s.entity_id) && !isNaN(parseFloat(s.state))),
 		indoor: all.filter(
 			(s) => s.entity_id.startsWith('sensor.') && s.attributes.device_class === 'temperature' && !/heat_pump/.test(s.entity_id) && !isNaN(parseFloat(s.state))
 		)

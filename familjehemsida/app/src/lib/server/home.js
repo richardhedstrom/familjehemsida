@@ -27,6 +27,24 @@ export async function weather() {
 }
 
 /** Allt för boende. */
+const NET_ORDER = (n) => (/router|gateway|udm|usg/i.test(n) ? 0 : /switch/i.test(n) ? 1 : 2);
+function network(e) {
+	if (!e.network.length) return null;
+	const devices = e.network
+		.map((s) => ({
+			name: (s.attributes.friendly_name ?? s.entity_id).replace(/\s+(Tillstånd|State)$/i, ''),
+			state: s.state,
+			up: s.state === 'connected',
+			since: Date.parse(s.last_changed)
+		}))
+		.sort((a, b) => NET_ORDER(a.name) - NET_ORDER(b.name) || a.name.localeCompare(b.name, 'sv'));
+	return {
+		devices,
+		up: devices.filter((d) => d.up).length,
+		clients: e.wifiClients.length ? e.wifiClients.reduce((n, s) => n + parseFloat(s.state), 0) : null
+	};
+}
+
 export async function house() {
 	if (!haAvailable()) return { available: false };
 	try {
@@ -50,6 +68,7 @@ export async function house() {
 				modulation: e.num(e.pump.modulation),
 				drift: e.pump.drift && !['unavailable', 'unknown'].includes(e.pump.drift.state) ? e.pump.drift.state : null
 			},
+			network: network(e),
 			indoor: e.indoor.filter(ok).map((s) => ({ name: s.attributes.friendly_name.replace(/ Temperatur$/i, ''), t: parseFloat(s.state) }))
 		};
 	} catch (err) {
