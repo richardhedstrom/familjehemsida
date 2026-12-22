@@ -46,7 +46,9 @@ export async function house() {
 				setpoint: c.attributes.temperature ?? c.attributes.current_setpoint ?? null,
 				outdoor: e.num(e.pump.outdoor),
 				supply: e.num(e.pump.supply),
-				hotWater: e.num(e.pump.hotWater)
+				hotWater: e.num(e.pump.hotWater),
+				modulation: e.num(e.pump.modulation),
+				drift: e.pump.drift && !['unavailable', 'unknown'].includes(e.pump.drift.state) ? e.pump.drift.state : null
 			},
 			indoor: e.indoor.filter(ok).map((s) => ({ name: s.attributes.friendly_name.replace(/ Temperatur$/i, ''), t: parseFloat(s.state) }))
 		};

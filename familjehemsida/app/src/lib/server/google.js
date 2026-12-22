@@ -5,7 +5,7 @@ import { env } from '$env/dynamic/private';
 export function googleEnabled(url) {
 	if (!env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET) return false;
 	try {
-		if (env.PUBLIC_URL) return new URL(env.PUBLIC_URL).origin === url.origin;
+		if (env.SITE_URL) return new URL(env.SITE_URL).origin === url.origin;
 		// Utan public_url: bara via https och ett riktigt domännamn (Google godtar inte IP-adresser i hemnätet)
 		return url.protocol === 'https:' && !/^[\d.]+$|^\[/.test(url.hostname);
 	} catch {
@@ -14,7 +14,7 @@ export function googleEnabled(url) {
 }
 
 export function baseUrl(url) {
-	return (env.PUBLIC_URL || url.origin).replace(/\/$/, '');
+	return (env.SITE_URL || url.origin).replace(/\/$/, '');
 }
 
 const b64url = (buf) => buf.toString('base64url');

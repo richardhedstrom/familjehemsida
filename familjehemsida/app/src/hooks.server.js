@@ -2,6 +2,7 @@ import { error, redirect } from '@sveltejs/kit';
 import { getSessionUser, SESSION_COOKIE, touchUser, userCount } from '$lib/server/auth.js';
 import { residentOnly, isResident } from '$lib/roles.js';
 import { startEnergyTracking } from '$lib/server/energy.js';
+import { env } from '$env/dynamic/private';
 
 export function init() {
 	startEnergyTracking();
@@ -12,6 +13,12 @@ const PENDING_OK = ['/vantar', '/logout'];
 const match = (p, list) => list.some((x) => p === x || p.startsWith(x + '/'));
 
 export async function handle({ event, resolve }) {
+	// www.gundlamosse.se → gundlamosse.se (Google-inloggning fungerar bara på den publika adressen)
+	if (env.SITE_URL) {
+		const pub = new URL(env.SITE_URL);
+		const host = (event.request.headers.get('host') ?? event.url.host).split(':')[0];
+		if (host === `www.${pub.hostname}`) redirect(301, pub.origin + event.url.pathname + event.url.search);
+	}
 	const user = getSessionUser(event.cookies.get(SESSION_COOKIE));
 	event.locals.user = user;
 	const p = event.url.pathname;

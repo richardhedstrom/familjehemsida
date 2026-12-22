@@ -44,7 +44,10 @@ export async function entities() {
 		pump: {
 			outdoor: pump('outdoor_temperature'),
 			supply: pump('supply_temperature'),
-			hotWater: pump('hot_water_temperature')
+			hotWater: pump('hot_water_temperature'),
+			modulation: pump('compressor_modulation'),
+			// Egen mallsensor i HA (t.ex. sensor.varmepump_drift = "Värme") – visar det HA visar
+			drift: find(/^sensor\..*(varmepump|heat_pump).*_drift$/)
 		},
 		indoor: all.filter(
 			(s) => s.entity_id.startsWith('sensor.') && s.attributes.device_class === 'temperature' && !/heat_pump/.test(s.entity_id) && !isNaN(parseFloat(s.state))

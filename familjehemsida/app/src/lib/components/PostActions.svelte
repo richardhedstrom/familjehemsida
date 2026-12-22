@@ -75,7 +75,7 @@
 	<button onclick={share} aria-label="Dela" class="rounded-full p-2 text-stone-700 transition hover:text-stone-900 dark:text-stone-300"><Share2 size={22} strokeWidth={1.9} /></button>
 
 	{#if picker}
-		<div role="menu" class="absolute bottom-full left-2 z-20 mb-1 flex animate-[pop_.18s_ease-out] gap-0.5 rounded-full border border-stone-200 bg-white px-1.5 py-1 shadow-lg dark:border-white/10 dark:bg-moss-950">
+		<div role="menu" class="absolute bottom-full left-2 z-20 mb-1 grid animate-[pop_.18s_ease-out] grid-cols-6 gap-0.5 rounded-2xl border border-stone-200 bg-white px-1.5 py-1 shadow-lg dark:border-white/10 dark:bg-moss-950">
 			{#each REACTIONS as e}
 				<button role="menuitem" onclick={() => pick(e)} aria-label="Reagera med {e}" class="flex size-11 items-center justify-center rounded-full text-[26px] transition hover:scale-125 hover:bg-stone-100 dark:hover:bg-white/10 {post.my === e ? 'bg-moss-50 dark:bg-white/10' : ''}">{e}</button>
 			{/each}

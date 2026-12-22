@@ -12,7 +12,7 @@ export function vapidPublicKey() {
 		setSetting('vapid_private', (priv = k.privateKey));
 	}
 	if (!ready) {
-		webpush.setVapidDetails(env.PUBLIC_URL || 'https://gundlamosse.se', pub, priv);
+		webpush.setVapidDetails(env.SITE_URL || 'https://gundlamosse.se', pub, priv);
 		ready = true;
 	}
 	return pub;

@@ -20,6 +20,14 @@
 	const kr = (v) => (v == null ? '–' : v.toLocaleString('sv-SE', { maximumFractionDigits: 0 }) + ' kr');
 	const ore = (v) => (v == null ? '–' : Math.round(v * 100) + ' öre');
 	const deg = (v) => (v == null ? '–' : `${v.toLocaleString('sv-SE', { maximumFractionDigits: 1 })}°`);
+	// IVT:s hvac_action säger ofta "idle" fast kompressorn går, så lita först på HA:s egen driftsensor och kompressorns varvtal
+	const MODES = { heat: 'Värme', auto: 'Auto', off: 'Av', cool: 'Kyla' };
+	function pumpMode(p) {
+		if (p.drift) return p.drift;
+		if (p.modulation != null) return p.modulation > 0 ? 'Värmer' : 'Vilar';
+		if (p.action === 'heating') return 'Värmer';
+		return MODES[p.mode] ?? p.mode;
+	}
 	const kw = (w) => (w == null ? '–' : `${(w / 1000).toLocaleString('sv-SE', { maximumFractionDigits: 1 })} kW`);
 	const present = (s) => (s === 'home' ? 'Hemma' : s === 'not_home' ? 'Borta' : s === 'unknown' ? 'Okänt' : s);
 </script>
@@ -78,7 +86,7 @@
 				<h2 class="mb-4 flex items-center gap-2 text-lg font-semibold"><Flame size={19} class="text-ember-500" /> Värmepump</h2>
 				<div class="grid grid-cols-2 gap-4">
 					<div><div class="text-xs text-stone-500">Ute</div><div class="font-display text-2xl font-semibold">{deg(h.pump.outdoor)}</div></div>
-					<div><div class="text-xs text-stone-500">Läge</div><div class="text-lg font-semibold">{h.pump.action === 'heating' ? 'Värmer' : h.pump.action === 'idle' ? 'Vilar' : h.pump.mode}</div>{#if h.pump.setpoint}<div class="text-xs text-stone-500">Börvärde {deg(h.pump.setpoint)}</div>{/if}</div>
+					<div><div class="text-xs text-stone-500">Läge</div><div class="text-lg font-semibold">{pumpMode(h.pump)}</div>{#if h.pump.modulation != null}<div class="text-xs text-stone-500">Kompressor {h.pump.modulation > 0 ? `${Math.round(h.pump.modulation)} %` : 'av'}</div>{:else if h.pump.setpoint}<div class="text-xs text-stone-500">Börvärde {deg(h.pump.setpoint)}</div>{/if}</div>
 					<div><div class="text-xs text-stone-500">Framledning</div><div class="text-lg font-semibold">{deg(h.pump.supply)}</div></div>
 					<div><div class="flex items-center gap-1 text-xs text-stone-500"><Droplets size={12} /> Varmvatten</div><div class="text-lg font-semibold">{deg(h.pump.hotWater)}</div></div>
 				</div>

@@ -1,5 +1,11 @@
 # Ändringar
 
+## 0.6.1
+- Fler reaktioner: 🎉 🥳 ☀️ 🏖️ 🌴 ☔ 🌧️ ❄️ 🍻 👍 🔥 🙏.
+- Värmepumpen visar samma läge som HA (driftsensorn) och kompressorns varvtal. IVT:s egen status sa felaktigt "vilar".
+- www.gundlamosse.se skickas vidare till gundlamosse.se, så att Google-inloggningen fungerar oavsett adress.
+- Rättat: inställningen public_url lästes aldrig in av appen.
+
 ## 0.6.0
 - Reaktioner med smileys på inlägg: ❤️ 😍 😂 😮 👏 😢. Tryck på hjärtat för ❤️. Håll inne eller tryck på smileyn för att välja. Tryck på namnen för att se vem som reagerat med vad.
 - Film i berättelser (MP4/MOV, max 100 MB, ungefär 1–2 minuter). Filmen sparas som den är, med en förhandsbild, och kan blandas med bilder i samma inlägg.
