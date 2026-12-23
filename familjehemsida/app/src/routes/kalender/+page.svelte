@@ -1,5 +1,5 @@
 <script>
-	import { CalendarDays, MapPin, Settings } from '@lucide/svelte';
+	import { CalendarDays, MapPin, Settings, Plane, ChevronRight } from '@lucide/svelte';
 	import Avatar from '$lib/components/Avatar.svelte';
 	let { data } = $props();
 
@@ -39,6 +39,14 @@
 			{#each data.connected.filter((c) => c.on_) as c}<Avatar user={c} size={32} />{/each}
 		</div>
 	</div>
+
+	{#if data.trips?.length}
+		<a href="/resor" class="card mb-6 flex items-center gap-3 px-4 py-3 transition hover:shadow-md">
+			<Plane size={18} class="text-sky-600" />
+			<div class="min-w-0 flex-1 truncate text-sm"><span class="font-medium">Kommande resor:</span> {data.trips.map((t) => `${t.emoji} ${t.name}`).join(' · ')}</div>
+			<ChevronRight size={16} class="text-stone-400" />
+		</a>
+	{/if}
 
 	{#if !data.connected.some((c) => c.on_)}
 		<div class="card p-8 text-center">

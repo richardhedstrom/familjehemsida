@@ -2,7 +2,7 @@
 	import '../app.css';
 	import { page } from '$app/state';
 	import Avatar from '$lib/components/Avatar.svelte';
-	import { House, ListChecks, BookOpen, Lightbulb, Users, CalendarDays, Gauge } from '@lucide/svelte';
+	import { House, ListChecks, BookOpen, Lightbulb, Users, CalendarDays, Gauge, Plane } from '@lucide/svelte';
 	import { isResident } from '$lib/roles.js';
 
 	let { data, children } = $props();
@@ -15,6 +15,7 @@
 					{ href: '/listor', label: 'Listor', icon: ListChecks },
 					{ href: '/kalender', label: 'Kalender', icon: CalendarDays },
 					{ href: '/hemma', label: 'Hemma', icon: Gauge },
+					{ href: '/resor', label: 'Resor', icon: Plane, desktopOnly: true },
 					{ href: '/praktiskt', label: 'Praktiskt', icon: Lightbulb, desktopOnly: true }
 				]
 			: [

@@ -3,6 +3,7 @@ import { housePhoto, housePhotos } from '$lib/server/house.js';
 import { isResident } from '$lib/roles.js';
 import { weather, house } from '$lib/server/home.js';
 import { events } from '$lib/server/calendar.js';
+import { trips } from '$lib/server/trips.js';
 
 const storiesQ = (n) =>
 	db
@@ -36,12 +37,13 @@ export async function load({ locals }) {
 		.all();
 	const from = new Date();
 	from.setHours(0, 0, 0, 0);
-	const [h, cal] = await Promise.all([
+	const [h, cal, tr] = await Promise.all([
 		house(),
-		events(from, new Date(from.getTime() + 2 * 86400000)).catch(() => ({ events: [] }))
+		events(from, new Date(from.getTime() + 2 * 86400000)).catch(() => ({ events: [] })),
+		trips().catch(() => [])
 	]);
 	const home = h.available
 		? { power: h.power, priceNow: h.energy.priceNow, todayKr: h.energy.today?.kr ?? null, netDown: h.network ? h.network.devices.filter((d) => !d.up).map((d) => d.name) : [], persons: h.persons }
 		: null;
-	return { ...base, guest: false, mine, stories: storiesQ(3), pinned, lists, home, upcoming: cal.events.slice(0, 6) };
+	return { ...base, guest: false, mine, stories: storiesQ(3), pinned, lists, home, upcoming: cal.events.slice(0, 6), trips: tr.slice(0, 2) };
 }

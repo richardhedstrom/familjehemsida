@@ -1,5 +1,6 @@
 <script>
-	import { ArrowRight, Pin, Zap, Lightbulb, CalendarDays } from '@lucide/svelte';
+	import { ArrowRight, Pin, Zap, Lightbulb, CalendarDays, Plane } from '@lucide/svelte';
+	import { countdown, fmtRange } from '$lib/trips.js';
 	import WeatherCard from '$lib/components/WeatherCard.svelte';
 	import Avatar from '$lib/components/Avatar.svelte';
 	import Hero from '$lib/components/Hero.svelte';
@@ -137,6 +138,26 @@
 		</div>
 
 		<aside class="flex flex-col gap-8">
+			{#if data.trips?.length}
+				<section>
+					<div class="mb-3 flex items-center justify-between">
+						<h2 class="text-xl font-semibold">Kommande resor</h2>
+						<a href="/resor" class="btn-ghost text-moss-600" aria-label="Alla resor"><Plane size={17} /></a>
+					</div>
+					<div class="flex flex-col gap-2">
+						{#each data.trips as t (t.id)}
+							<a href="/resor" class="card flex items-center gap-3 px-4 py-3 transition hover:shadow-md">
+								<span class="text-2xl leading-none">{t.emoji}</span>
+								<div class="min-w-0 flex-1">
+									<div class="truncate font-medium">{t.name}</div>
+									<div class="text-xs text-stone-500">{t.start ? fmtRange(t.start, t.end) : ''}</div>
+								</div>
+								{#if t.start}<span class="shrink-0 text-xs font-medium text-moss-700 dark:text-moss-300">{countdown(t)}</span>{/if}
+							</a>
+						{/each}
+					</div>
+				</section>
+			{/if}
 			<section>
 				<div class="mb-3 flex items-center justify-between">
 					<h2 class="text-xl font-semibold">Närmaste dagarna</h2>

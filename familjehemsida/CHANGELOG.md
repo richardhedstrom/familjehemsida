@@ -1,5 +1,9 @@
 # Ändringar
 
+## 0.8.0
+- Ny sida **Resor** (bara boende): kommande resor med flyg och boende i tidsordning och nedräkning. Syns också på startsidan och överst i Kalendern.
+- Resorna hämtas från listan "Resor" i Home Assistant, som uppdateras varje morgon från resemejlen. Hemsidan har ingen åtkomst till mejlen.
+
 ## 0.7.0
 - Ny ruta **Nätverk** på Hemma: "9 av 9 enheter uppe" för router, switchar och accesspunkter (UniFi), samt antal enheter på wifi.
 - Går någon nätverksenhet ner visas en röd varning högst upp på Hemma och på startsidan, med namn och sedan när.
