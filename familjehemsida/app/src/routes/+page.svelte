@@ -1,5 +1,5 @@
 <script>
-	import { ArrowRight, Pin, Zap, Lightbulb, CalendarDays, Plane } from '@lucide/svelte';
+	import { ArrowRight, Pin, Zap, Lightbulb, CalendarDays, Plane, Mail, ChevronDown } from '@lucide/svelte';
 	import { countdown, fmtRange } from '$lib/trips.js';
 	import WeatherCard from '$lib/components/WeatherCard.svelte';
 	import Avatar from '$lib/components/Avatar.svelte';
@@ -7,6 +7,7 @@
 	import StoryCard from '$lib/components/StoryCard.svelte';
 	import { dueLabel, greeting } from '$lib/format.js';
 	let { data } = $props();
+	let letterOpen = $state(false);
 	const userById = $derived(Object.fromEntries(data.users.map((u) => [u.id, u])));
 	const residents = $derived(data.users.filter((u) => u.role !== 'gast'));
 	const t = new Date().toLocaleDateString('sv-SE', { weekday: 'long', day: 'numeric', month: 'long' });
@@ -90,6 +91,24 @@
 	{/if}
 	<div class="grid gap-8 lg:grid-cols-[1fr_320px]">
 		<div class="flex flex-col gap-8">
+			{#if data.weekly}
+				<section class="card overflow-hidden">
+					<div class="flex items-center gap-3 bg-gradient-to-r from-sand-100 to-transparent px-5 py-4 dark:from-white/5">
+						<Mail size={20} class="text-ember-600" />
+						<div class="min-w-0 flex-1">
+							<h2 class="text-xl font-semibold">{data.weekly.title}</h2>
+							{#if data.weekly.week}<div class="text-xs text-stone-500">{data.weekly.week}</div>{/if}
+						</div>
+					</div>
+					<div class="prose-story relative px-5 pb-4 text-[15px] {letterOpen ? '' : 'max-h-44 overflow-hidden'}">
+						{@html data.weekly.html}
+						{#if !letterOpen}<div class="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-white dark:from-stone-900"></div>{/if}
+					</div>
+					<button class="flex w-full items-center justify-center gap-1 border-t border-stone-100 py-2.5 text-sm font-medium text-moss-700 dark:border-white/5" onclick={() => (letterOpen = !letterOpen)}>
+						{letterOpen ? 'Visa mindre' : 'Läs hela brevet'} <ChevronDown size={16} class="transition {letterOpen ? 'rotate-180' : ''}" />
+					</button>
+				</section>
+			{/if}
 			<section>
 				<div class="mb-3 flex items-center justify-between">
 					<h2 class="text-xl font-semibold">På gång</h2>

@@ -1,5 +1,9 @@
 # Ändringar
 
+## 0.10.0
+- Veckobrev på startsidan (bara boende). Det skrivs på söndagskvällar utifrån kommande veckans kalendrar, väder, öppna att-göra-punkter och resor.
+- Hemsidan lägger underlaget i HA-listan "Veckobrev" var 30:e minut. Jobbhändelser skickas bara som upptagna tider, utan rubrik eller plats.
+
 ## 0.9.0
 - Kalender: lägg till och ta bort händelser direkt på sidan, och ändringarna syns i Google Kalender på en gång. Varje boende kopplar sin Google Kalender under Familjen → Mina kalendrar och väljer vilken kalender nya händelser hamnar i.
 - Vid återkommande händelser väljer man "bara denna gång" eller "hela serien". Kopior från jobbkalendern går inte att ta bort.

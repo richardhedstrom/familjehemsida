@@ -2,10 +2,12 @@ import { error, redirect } from '@sveltejs/kit';
 import { getSessionUser, SESSION_COOKIE, touchUser, userCount } from '$lib/server/auth.js';
 import { residentOnly, isResident } from '$lib/roles.js';
 import { startEnergyTracking } from '$lib/server/energy.js';
+import { startWeekly } from '$lib/server/weekly.js';
 import { env } from '$env/dynamic/private';
 
 export function init() {
 	startEnergyTracking();
+	startWeekly();
 }
 
 const PUBLIC = ['/login', '/setup', '/inbjudan', '/auth', '/hus', '/manifest.webmanifest', '/service-worker.js'];
