@@ -54,7 +54,7 @@
 	{:else}
 		<div class="-mx-4 flex flex-col sm:mx-0 sm:gap-6">
 			{#each posts as post, i (post.id)}
-				<PostCard bind:post={posts[i]} />
+				<PostCard bind:post={posts[i]} ondeleted={() => posts.splice(i, 1)} />
 			{/each}
 		</div>
 		<div bind:this={sentinel} class="flex justify-center py-8 text-stone-400">

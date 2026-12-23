@@ -3,8 +3,10 @@
 	import Avatar from './Avatar.svelte';
 	import Carousel from './Carousel.svelte';
 	import PostActions from './PostActions.svelte';
+	import PostMenu from './PostMenu.svelte';
 	import { relative, fmtDate } from '$lib/format.js';
-	let { post = $bindable() } = $props();
+	let { post = $bindable(), ondeleted = null } = $props();
+	let index = $state(0);
 	let actions = $state();
 	let expanded = $state(false);
 	const author = $derived({ name: post.author_name, color: post.author_color, avatar_url: post.author_avatar });
@@ -13,14 +15,15 @@
 <article class="border-b border-stone-200/70 bg-white pb-4 sm:card sm:border sm:pb-5 dark:border-white/5 dark:bg-transparent sm:dark:bg-white/[0.04]">
 	<header class="flex items-center gap-3 px-4 py-3">
 		<Avatar user={author} size={36} />
-		<div class="min-w-0 flex-1 leading-tight">
+		<a href="/berattelser/{post.id}" class="min-w-0 flex-1 leading-tight">
 			<div class="text-sm font-semibold">{post.author_name ?? 'Okänd'}</div>
 			{#if post.place}<div class="flex items-center gap-1 truncate text-xs text-stone-500"><MapPin size={11} />{post.place}</div>{/if}
-		</div>
+		</a>
 		<time class="text-xs text-stone-400" title={fmtDate(post.created_at)}>{post.trip_date ? fmtDate(post.trip_date) : relative(post.created_at)}</time>
+		<div class="-mr-2"><PostMenu bind:post {index} {ondeleted} /></div>
 	</header>
 
-	<Carousel images={post.images} ondoubletap={() => actions.toggleLike(true)} />
+	<Carousel images={post.images} bind:index ondoubletap={() => actions.toggleLike(true)} />
 
 	<PostActions bind:this={actions} bind:post />
 

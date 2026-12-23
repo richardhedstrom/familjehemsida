@@ -1,8 +1,11 @@
 <script>
 	import { Heart } from '@lucide/svelte';
-	let { images, ondoubletap = null, rounded = false } = $props();
+	let { images, ondoubletap = null, rounded = false, index = $bindable(0) } = $props();
 	let el = $state();
-	let index = $state(0);
+	// Om en bild tas bort: håll index inom gränserna
+	$effect(() => {
+		if (index > images.length - 1) index = Math.max(0, images.length - 1);
+	});
 	let burst = $state(false);
 	let lastTap = 0;
 

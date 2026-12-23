@@ -1,5 +1,9 @@
 # Ändringar
 
+## 0.10.2
+- Berättelser: ny ⋯-meny på varje inlägg i flödet och på inläggssidan. Där finns Öppna, Redigera, Ta bort bilden eller filmen som visas, och Ta bort inlägget. Sidan frågar alltid först.
+- Namnet överst på ett inlägg leder nu till själva inlägget.
+
 ## 0.10.1
 - Veckobrev: händelser som sträcker sig över flera dagar, eller som började före veckan, beskrivs nu rätt i underlaget.
 

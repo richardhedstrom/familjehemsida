@@ -4,6 +4,8 @@
 	import Avatar from '$lib/components/Avatar.svelte';
 	import Carousel from '$lib/components/Carousel.svelte';
 	import PostActions from '$lib/components/PostActions.svelte';
+	import PostMenu from '$lib/components/PostMenu.svelte';
+	let index = $state(0);
 	import { fmtDate, relative } from '$lib/format.js';
 	import { isResident } from '$lib/roles.js';
 
@@ -25,9 +27,7 @@
 		{#if canEdit}
 			<div class="flex gap-1">
 				<a href="/berattelser/{p.id}/redigera" class="btn-ghost" title="Ändra text, eller ta bort enskilda bilder och filmer"><Pencil size={16} /> Redigera</a>
-				<form method="POST" action="?/delete" use:enhance onsubmit={(e) => { if (!confirm('Ta bort hela inlägget med alla bilder, filmer och kommentarer?')) e.preventDefault(); }}>
-					<button class="btn-danger" aria-label="Ta bort"><Trash2 size={16} /></button>
-				</form>
+				<PostMenu bind:post={p} {index} />
 			</div>
 		{/if}
 	</div>
@@ -44,7 +44,7 @@
 	</header>
 
 	{#if p.images.length}
-		<div class="-mx-4 sm:mx-0"><Carousel images={p.images} rounded ondoubletap={() => actions.toggleLike(true)} /></div>
+		<div class="-mx-4 sm:mx-0"><Carousel images={p.images} bind:index rounded ondoubletap={() => actions.toggleLike(true)} /></div>
 	{/if}
 
 	<div class="-mx-2"><PostActions bind:this={actions} bind:post={p} /></div>
