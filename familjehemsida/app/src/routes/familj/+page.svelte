@@ -1,7 +1,8 @@
 <script>
+	import { uploadStarted, uploadDone } from '$lib/autorefresh.js';
 	import { enhance } from '$app/forms';
 	import { invalidateAll } from '$app/navigation';
-	import { LogOut, Trash2, KeyRound, Send, Copy, Check, Share2, ImagePlus, Loader2, UserCheck, X, Link2 } from '@lucide/svelte';
+	import { LogOut, Trash2, KeyRound, Merge, Send, Copy, Check, Share2, ImagePlus, Loader2, UserCheck, X, Link2 } from '@lucide/svelte';
 	const CAL_COLORS = ['#2f5d46', '#c2663a', '#3b6ea5', '#8a5aa8', '#b08a2e'];
 	import Avatar from '$lib/components/Avatar.svelte';
 	import NotifySettings from '$lib/components/NotifySettings.svelte';
@@ -12,6 +13,7 @@
 	const colors = ['#2f5741', '#467659', '#2563eb', '#7c3aed', '#db2777', '#dc2626', '#d97836', '#ca8a04', '#0d9488', '#475569'];
 	let myColor = $state(data.user.color);
 	let resetFor = $state(null);
+	let mergeFor = $state(null);
 	let copied = $state(false);
 	let uploading = $state(0);
 	let fileInput;
@@ -31,6 +33,7 @@
 	async function uploadHouse(files) {
 		for (const file of files) {
 			uploading++;
+			uploadStarted();
 			try {
 				const fd = new FormData();
 				fd.append('file', file);
@@ -42,6 +45,7 @@
 				await fetch('?/addHouse', { method: 'POST', body, headers: { 'x-sveltekit-action': 'true' } });
 			} finally {
 				uploading--;
+					uploadDone();
 			}
 		}
 		await invalidateAll();
@@ -69,7 +73,8 @@
 					{#each Object.entries(ROLES) as [k, v]}<option value={k} selected={m.role === k}>{v}</option>{/each}
 				</select>
 			</form>
-			<button class="btn-ghost px-2" aria-label="Sätt lösenord" onclick={() => (resetFor = resetFor === m.id ? null : m.id)}><KeyRound size={16} /></button>
+			<button class="btn-ghost px-2" aria-label="Sätt lösenord" onclick={() => { mergeFor = null; resetFor = resetFor === m.id ? null : m.id; }}><KeyRound size={16} /></button>
+			<button class="btn-ghost px-2" aria-label="Slå ihop med annat konto" title="Slå ihop med annat konto" onclick={() => { resetFor = null; mergeFor = mergeFor === m.id ? null : m.id; }}><Merge size={16} /></button>
 			<form method="POST" action="?/removeMember" use:enhance onsubmit={(e) => { if (!confirm(`Ta bort ${m.name}?`)) e.preventDefault(); }}>
 				<input type="hidden" name="id" value={m.id} />
 				<button class="btn-danger px-2" aria-label="Ta bort"><Trash2 size={16} /></button>
@@ -78,6 +83,20 @@
 			<span class="rounded-full bg-stone-100 px-2.5 py-1 text-xs font-medium text-stone-600 dark:bg-white/5 dark:text-stone-400">{ROLES[m.role]}</span>
 		{/if}
 	</div>
+	{#if mergeFor === m.id}
+		<form method="POST" action="?/mergeMember" use:enhance={() => async ({ update }) => { await update(); mergeFor = null; }}
+			onsubmit={(e) => { const sel = e.currentTarget.into; if (!confirm(`Flytta allt från ${m.name} till ${sel.options[sel.selectedIndex].text} och ta bort ${m.name}?`)) e.preventDefault(); }}
+			class="flex flex-col gap-2 bg-sand-50 px-4 py-3 text-sm dark:bg-white/[0.02]">
+			<input type="hidden" name="id" value={m.id} />
+			<p class="text-stone-600 dark:text-stone-400">Inlägg, kommentarer, reaktioner, listor, kalendrar och Google-koppling flyttas till kontot du väljer. Sedan tas <b>{m.name}</b> ({m.email ?? '@' + m.username}) bort.</p>
+			<div class="flex gap-2">
+				<select name="into" required class="flex-1">
+					{#each data.members.filter((o) => o.id !== m.id && o.status !== 'pending') as o}<option value={o.id}>{o.name} ({o.email ?? '@' + o.username}) · {ROLES[o.role]}</option>{/each}
+				</select>
+				<button class="btn whitespace-nowrap">Slå ihop</button>
+			</div>
+		</form>
+	{/if}
 	{#if resetFor === m.id}
 		<form method="POST" action="?/resetPassword" use:enhance={() => async ({ update }) => { await update(); resetFor = null; }} class="flex gap-2 bg-sand-50 px-4 py-3 dark:bg-white/[0.02]">
 			<input type="hidden" name="id" value={m.id} />

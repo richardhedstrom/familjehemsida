@@ -1,5 +1,10 @@
 # Ändringar
 
+## 0.8.2
+- Sidorna uppdaterar sig själva: när appen tas fram igen, och varje minut på startsidan, i berättelser, listor, kalendern och resor. Ingen uppdatering sker medan någon skriver, laddar upp eller tittar på film.
+- När en ny version är installerad laddas sidan om tyst vid nästa tillfälle.
+- Familjen → Medlemmar: admin kan **slå ihop** två konton. Allt innehåll och Google-kopplingen flyttas till det konto man väljer.
+
 ## 0.8.1
 - Resor: ny ruta **Inte klart ännu** per resa (obekräftade ombokningar, nätter utan boende, flyg som inte hittas i mejlen). Startsidan visar hur många punkter som är öppna.
 

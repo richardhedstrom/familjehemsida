@@ -7,6 +7,7 @@ import { baseUrl, googleEnabled } from '$lib/server/google.js';
 import { int, str } from '$lib/server/util.js';
 import { testCalendar } from '$lib/server/calendar.js';
 import { ROLES } from '$lib/roles.js';
+import { mergeUsers } from '$lib/server/users.js';
 
 const COLOR = /^#[0-9a-f]{6}$/i;
 const role = (v) => (v in ROLES ? v : 'gast');
@@ -76,6 +77,17 @@ export const actions = {
 		const id = int((await request.formData()).get('id'));
 		if (id === locals.user.id) return fail(400, { memberError: 'Du kan inte ta bort dig själv' });
 		db.prepare('DELETE FROM users WHERE id = ?').run(id);
+	},
+	mergeMember: async ({ request, locals }) => {
+		admin(locals);
+		const fd = await request.formData();
+		const from = int(fd.get('id')), into = int(fd.get('into'));
+		if (from === locals.user.id) return fail(400, { memberError: 'Välj det andra kontot och slå ihop det med ditt.' });
+		try {
+			mergeUsers(from, into);
+		} catch (e) {
+			return fail(400, { memberError: e.message });
+		}
 	},
 	resetPassword: async ({ request, locals }) => {
 		admin(locals);

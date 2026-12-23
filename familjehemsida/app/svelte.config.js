@@ -8,7 +8,8 @@ const config = {
 	kit: {
 		adapter: adapter({ out: 'build' }),
 		csrf: { trustedOrigins: [] },
-		serviceWorker: { register: true }
+		serviceWorker: { register: true },
+		version: { pollInterval: 120000 }
 	}
 };
 

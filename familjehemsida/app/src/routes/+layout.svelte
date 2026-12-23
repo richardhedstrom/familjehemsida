@@ -4,6 +4,10 @@
 	import Avatar from '$lib/components/Avatar.svelte';
 	import { House, ListChecks, BookOpen, Lightbulb, Users, CalendarDays, Gauge, Plane } from '@lucide/svelte';
 	import { isResident } from '$lib/roles.js';
+	import { onMount } from 'svelte';
+	import { setupAutoRefresh } from '$lib/autorefresh.js';
+
+	onMount(() => setupAutoRefresh(() => page.url.pathname));
 
 	let { data, children } = $props();
 

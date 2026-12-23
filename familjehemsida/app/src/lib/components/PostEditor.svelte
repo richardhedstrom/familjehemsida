@@ -1,4 +1,5 @@
 <script>
+	import { uploadStarted, uploadDone } from '$lib/autorefresh.js';
 	import { enhance } from '$app/forms';
 	import { ImagePlus, Loader2, MapPin, CalendarDays, X, ChevronLeft, ChevronRight, Play } from '@lucide/svelte';
 
@@ -59,6 +60,7 @@
 		const queue = files.map((file, i) => ({ file, i }));
 		const results = new Array(files.length);
 		uploading += files.length;
+		for (const _ of files) uploadStarted();
 		const worker = async () => {
 			while (queue.length) {
 				const { file, i } = queue.shift();
@@ -82,6 +84,7 @@
 					uploadError = e.message;
 				} finally {
 					uploading--;
+					uploadDone();
 				}
 			}
 		};

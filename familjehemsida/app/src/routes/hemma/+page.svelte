@@ -1,6 +1,7 @@
 <script>
 	import { onMount } from 'svelte';
 	import { invalidateAll } from '$app/navigation';
+	import { isBusy } from '$lib/autorefresh.js';
 	import { Zap, Thermometer, Flame, Droplets, House, Video, X, Plug, Wifi, WifiOff, TriangleAlert } from '@lucide/svelte';
 	import WeatherCard from '$lib/components/WeatherCard.svelte';
 	import PriceChart from '$lib/components/PriceChart.svelte';
@@ -13,7 +14,7 @@
 	onMount(() => {
 		const i = setInterval(() => {
 			tick = Date.now();
-			if (document.visibilityState === 'visible') invalidateAll();
+			if (document.visibilityState === 'visible' && !isBusy()) invalidateAll();
 		}, 30000);
 		return () => clearInterval(i);
 	});
