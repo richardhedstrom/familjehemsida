@@ -43,10 +43,15 @@ export async function buildUnderlag(now = new Date()) {
 			}
 			continue;
 		}
+		const fromStr = day(from);
+		const startDay = e.allDay ? e.start : day(new Date(e.start));
+		const endDay = e.allDay ? day(new Date(new Date(e.end + 'T12:00:00').getTime() - 86400000)) : day(new Date(e.end - 1));
+		const multiDay = endDay > startDay;
 		happenings.push({
-			date: e.allDay ? e.start : day(new Date(e.start)),
-			end: e.allDay && e.end > e.start ? e.end : undefined,
-			time: e.allDay ? 'heldag' : `${hm(e.start)}–${hm(e.end)}`,
+			date: startDay < fromStr ? fromStr : startDay,
+			until: multiDay ? endDay : undefined, // sista dagen, för händelser över flera dagar
+			ongoing: startDay < fromStr ? true : undefined,
+			time: e.allDay ? 'heldag' : multiDay ? `från ${hm(e.start)} ${startDay} till ${hm(e.end)} ${endDay}` : `${hm(e.start)}–${hm(e.end)}`,
 			title: e.title,
 			place: e.location ? e.location.split(',')[0] : undefined,
 			who

@@ -1,5 +1,8 @@
 # Ändringar
 
+## 0.10.1
+- Veckobrev: händelser som sträcker sig över flera dagar, eller som började före veckan, beskrivs nu rätt i underlaget.
+
 ## 0.10.0
 - Veckobrev på startsidan (bara boende). Det skrivs på söndagskvällar utifrån kommande veckans kalendrar, väder, öppna att-göra-punkter och resor.
 - Hemsidan lägger underlaget i HA-listan "Veckobrev" var 30:e minut. Jobbhändelser skickas bara som upptagna tider, utan rubrik eller plats.
