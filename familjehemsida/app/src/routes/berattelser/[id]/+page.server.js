@@ -2,6 +2,7 @@ import { error, fail, redirect } from '@sveltejs/kit';
 import { db } from '$lib/server/db.js';
 import { post } from '$lib/server/feed.js';
 import { canEdit } from '$lib/server/stories.js';
+import { isResident } from '$lib/roles.js';
 import { notifyComment } from '$lib/server/push.js';
 import { int, str } from '$lib/server/util.js';
 
@@ -21,7 +22,7 @@ export const actions = {
 	deleteComment: async ({ request, locals }) => {
 		const id = int((await request.formData()).get('id'));
 		const c = db.prepare('SELECT user_id FROM comments WHERE id = ?').get(id);
-		if (c && (c.user_id === locals.user.id || locals.user.isAdmin)) db.prepare('DELETE FROM comments WHERE id = ?').run(id);
+		if (c && (c.user_id === locals.user.id || isResident(locals.user))) db.prepare('DELETE FROM comments WHERE id = ?').run(id);
 	},
 	delete: async ({ params, locals }) => {
 		const s = db.prepare('SELECT author_id FROM stories WHERE id = ?').get(params.id);

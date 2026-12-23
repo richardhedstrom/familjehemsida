@@ -5,6 +5,7 @@
 	import Carousel from '$lib/components/Carousel.svelte';
 	import PostActions from '$lib/components/PostActions.svelte';
 	import { fmtDate, relative } from '$lib/format.js';
+	import { isResident } from '$lib/roles.js';
 
 	let { data } = $props();
 	let p = $state(data.post);
@@ -12,7 +13,7 @@
 		p = data.post;
 	});
 	let actions = $state();
-	const canEdit = $derived(p.author_id === data.user.id || data.user.isAdmin);
+	const canEdit = $derived(p.author_id === data.user.id || isResident(data.user));
 	const author = $derived({ name: p.author_name, color: p.author_color, avatar_url: p.author_avatar });
 </script>
 
@@ -23,8 +24,8 @@
 		<a href="/berattelser" class="btn-ghost -ml-3"><ArrowLeft size={18} /> Berättelser</a>
 		{#if canEdit}
 			<div class="flex gap-1">
-				<a href="/berattelser/{p.id}/redigera" class="btn-ghost"><Pencil size={16} /> Redigera</a>
-				<form method="POST" action="?/delete" use:enhance onsubmit={(e) => { if (!confirm('Ta bort inlägget?')) e.preventDefault(); }}>
+				<a href="/berattelser/{p.id}/redigera" class="btn-ghost" title="Ändra text, eller ta bort enskilda bilder och filmer"><Pencil size={16} /> Redigera</a>
+				<form method="POST" action="?/delete" use:enhance onsubmit={(e) => { if (!confirm('Ta bort hela inlägget med alla bilder, filmer och kommentarer?')) e.preventDefault(); }}>
 					<button class="btn-danger" aria-label="Ta bort"><Trash2 size={16} /></button>
 				</form>
 			</div>
@@ -64,8 +65,8 @@
 						</div>
 						<div class="mt-1 flex items-center gap-3 px-1 text-xs text-stone-400">
 							{relative(c.created_at)}
-							{#if c.user_id === data.user.id || data.user.isAdmin}
-								<form method="POST" action="?/deleteComment" use:enhance>
+							{#if c.user_id === data.user.id || isResident(data.user)}
+								<form method="POST" action="?/deleteComment" use:enhance onsubmit={(e) => { if (!confirm(`Ta bort kommentaren från ${c.name ?? 'okänd'}?`)) e.preventDefault(); }}>
 									<input type="hidden" name="id" value={c.id} />
 									<button class="hover:text-red-600">Ta bort</button>
 								</form>

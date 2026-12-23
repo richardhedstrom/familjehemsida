@@ -1,5 +1,8 @@
 # Ändringar
 
+## 0.8.3
+- Berättelser: alla som bor här kan ta bort och redigera inlägg och kommentarer, även andras. Gäster kan bara ta bort sitt eget. Enskilda bilder och filmer tar man bort under Redigera. Sidan frågar alltid först.
+
 ## 0.8.2
 - Sidorna uppdaterar sig själva: när appen tas fram igen, och varje minut på startsidan, i berättelser, listor, kalendern och resor. Ingen uppdatering sker medan någon skriver, laddar upp eller tittar på film.
 - När en ny version är installerad laddas sidan om tyst vid nästa tillfälle.

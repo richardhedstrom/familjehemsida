@@ -108,7 +108,7 @@
 						{#if img.thumb}<img src={img.thumb} alt="" class="size-full object-cover" />{:else}<div class="size-full bg-stone-800"></div>{/if}
 						{#if !img.url.endsWith('.webp')}<span class="pointer-events-none absolute inset-0 flex items-center justify-center"><span class="flex size-9 items-center justify-center rounded-full bg-black/55 text-white"><Play size={16} class="fill-current" /></span></span>{/if}
 						{#if i === 0}<span class="absolute bottom-1.5 left-1.5 rounded-md bg-black/55 px-1.5 py-0.5 text-[10px] font-semibold text-white">Omslag</span>{/if}
-						<button type="button" aria-label="Ta bort" onclick={() => images.splice(i, 1)} class="absolute top-1.5 right-1.5 flex size-6 items-center justify-center rounded-full bg-black/55 text-white"><X size={14} /></button>
+						<button type="button" aria-label="Ta bort" onclick={() => { if (confirm('Ta bort den här ur inlägget? Det sparas när du trycker Spara.')) images.splice(i, 1); }} class="absolute top-1.5 right-1.5 flex size-6 items-center justify-center rounded-full bg-black/55 text-white"><X size={14} /></button>
 						<div class="absolute right-1.5 bottom-1.5 flex gap-1">
 							{#if i > 0}<button type="button" aria-label="Flytta vänster" onclick={() => move(i, -1)} class="flex size-6 items-center justify-center rounded-full bg-black/55 text-white"><ChevronLeft size={14} /></button>{/if}
 							{#if i < images.length - 1}<button type="button" aria-label="Flytta höger" onclick={() => move(i, 1)} class="flex size-6 items-center justify-center rounded-full bg-black/55 text-white"><ChevronRight size={14} /></button>{/if}

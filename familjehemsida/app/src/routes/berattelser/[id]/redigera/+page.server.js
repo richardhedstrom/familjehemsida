@@ -5,7 +5,7 @@ import { canEdit, parseStory, saveImages } from '$lib/server/stories.js';
 function get(id, user) {
 	const s = db.prepare('SELECT * FROM stories WHERE id = ?').get(id);
 	if (!s) error(404, 'Inlägget finns inte');
-	if (!canEdit(s, user)) error(403, 'Bara den som skrev inlägget kan ändra det');
+	if (!canEdit(s, user)) error(403, 'Bara den som skrev inlägget, eller ni som bor här, kan ändra det');
 	return s;
 }
 

@@ -1,6 +1,7 @@
 import { fail } from '@sveltejs/kit';
 import { db } from './db.js';
 import { str } from './util.js';
+import { isResident } from '../roles.js';
 
 const date = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(v ?? '') ? v : null);
 const MEDIA = /^\/media\/[a-f0-9]{24}\.(webp|mp4|mov|webm)$/;
@@ -44,4 +45,5 @@ export function saveImages(storyId, images) {
 	});
 }
 
-export const canEdit = (story, user) => story && (story.author_id === user.id || user.isAdmin);
+// Boende får ändra och ta bort allt i berättelserna, gäster bara sitt eget.
+export const canEdit = (story, user) => story && (story.author_id === user.id || isResident(user));
