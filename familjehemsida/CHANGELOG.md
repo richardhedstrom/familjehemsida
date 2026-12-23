@@ -1,5 +1,10 @@
 # Ändringar
 
+## 0.9.0
+- Kalender: lägg till och ta bort händelser direkt på sidan, och ändringarna syns i Google Kalender på en gång. Varje boende kopplar sin Google Kalender under Familjen → Mina kalendrar och väljer vilken kalender nya händelser hamnar i.
+- Vid återkommande händelser väljer man "bara denna gång" eller "hela serien". Kopior från jobbkalendern går inte att ta bort.
+- Den kopplade kalendern läses direkt från Google. iCal-adressen används bara som reserv.
+
 ## 0.8.3
 - Berättelser: alla som bor här kan ta bort och redigera inlägg och kommentarer, även andras. Gäster kan bara ta bort sitt eget. Enskilda bilder och filmer tar man bort under Redigera. Sidan frågar alltid först.
 

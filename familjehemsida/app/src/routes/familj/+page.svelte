@@ -2,7 +2,7 @@
 	import { uploadStarted, uploadDone } from '$lib/autorefresh.js';
 	import { enhance } from '$app/forms';
 	import { invalidateAll } from '$app/navigation';
-	import { LogOut, Trash2, KeyRound, Merge, Send, Copy, Check, Share2, ImagePlus, Loader2, UserCheck, X, Link2 } from '@lucide/svelte';
+	import { LogOut, Trash2, KeyRound, Merge, CalendarPlus, CalendarCheck, Send, Copy, Check, Share2, ImagePlus, Loader2, UserCheck, X, Link2 } from '@lucide/svelte';
 	const CAL_COLORS = ['#2f5d46', '#c2663a', '#3b6ea5', '#8a5aa8', '#b08a2e'];
 	import Avatar from '$lib/components/Avatar.svelte';
 	import NotifySettings from '$lib/components/NotifySettings.svelte';
@@ -255,6 +255,40 @@
 		{#if data.user.role !== 'gast'}
 			<section id="kalender" class="card flex flex-col gap-3 p-5">
 				<h2 class="text-lg font-semibold">Mina kalendrar</h2>
+				<div class="rounded-xl border border-stone-200 p-3 dark:border-white/10">
+					{#if !data.gcal}
+						<div class="font-medium">Lägg till och ta bort händelser härifrån</div>
+						<p class="mb-3 text-sm text-stone-500">Koppla din Google Kalender så kan du skapa och ta bort händelser direkt på sidan. Ändringarna syns i Google Kalender på en gång.</p>
+						{#if data.google}
+							<a href="/auth/google?kalender" data-sveltekit-reload class="btn"><CalendarPlus size={16} /> Koppla Google Kalender</a>
+							<p class="mt-2 text-xs text-stone-400">Google kan varna för att appen inte är verifierad. Det är vår egen app: tryck <b>Avancerat</b> → <b>Gå till gundlamosse.se</b>.</p>
+						{:else}
+							<p class="text-sm text-stone-500">Öppna sidan via den publika adressen för att koppla.</p>
+						{/if}
+					{:else}
+						<div class="flex items-center gap-2">
+							<CalendarCheck size={18} class="text-moss-600" />
+							<div class="min-w-0 flex-1 font-medium">Google Kalender kopplad <span class="text-sm font-normal text-stone-500">({data.gcal.email})</span></div>
+							<form method="POST" action="?/gcalUnlink" use:enhance onsubmit={(e) => { if (!confirm('Koppla från Google Kalender? Inga händelser tas bort.')) e.preventDefault(); }}>
+								<button class="btn-ghost text-sm">Koppla från</button>
+							</form>
+						</div>
+						{#if data.gcal.error}<p class="mt-2 text-sm text-red-600">{data.gcal.error}</p>{/if}
+						{#if data.gcal.options.length}
+							<form method="POST" action="?/gcalChoose" use:enhance={() => async ({ update }) => update({ reset: false })} class="mt-3 flex flex-wrap items-center gap-2 text-sm">
+								<label for="gcal-cal" class="text-stone-500">Nya händelser hamnar i</label>
+								<select id="gcal-cal" name="calendar" class="min-w-0 flex-1" onchange={(e) => e.currentTarget.form.requestSubmit()}>
+									{#if !data.gcal.calendarId}<option value="" selected disabled>Välj kalender…</option>{/if}
+									{#each data.gcal.options as o}<option value={o.id} selected={o.id === data.gcal.calendarId}>{o.name}{o.primary ? ' (din huvudkalender)' : ''}</option>{/each}
+								</select>
+							</form>
+							{#if !data.gcal.calendarId}<p class="mt-2 text-sm text-ember-700">Välj en kalender för att kunna lägga till händelser.</p>{/if}
+							<p class="mt-2 text-xs text-stone-400">Den här kalendern läses direkt från Google, så ändringar syns på en gång. Kopior från jobbkalendern går inte att ta bort här.</p>
+						{/if}
+						{#if form?.gcalOk}<p class="mt-2 text-sm text-moss-600">{form.gcalOk}</p>{/if}
+						{#if form?.gcalError}<p class="mt-2 text-sm text-red-600">{form.gcalError}</p>{/if}
+					{/if}
+				</div>
 				{#if data.calendars.length}
 					<ul class="divide-y divide-stone-100 dark:divide-white/5">
 						{#each data.calendars as c (c.id)}

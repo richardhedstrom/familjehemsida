@@ -177,6 +177,19 @@ const migrations = [
 	ALTER TABLE likes ADD COLUMN emoji TEXT NOT NULL DEFAULT '❤️';
 	ALTER TABLE images ADD COLUMN poster TEXT;
 	ALTER TABLE story_images ADD COLUMN poster TEXT;
+	`,
+	// Google Kalender med skrivrätt (en koppling per person)
+	`
+	CREATE TABLE google_cal (
+		user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+		refresh_token TEXT NOT NULL,
+		access_token TEXT,
+		expires_at INTEGER,
+		account_email TEXT,
+		calendar_id TEXT,
+		calendar_name TEXT,
+		color TEXT
+	);
 	`
 ];
 

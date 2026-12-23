@@ -8,17 +8,31 @@ import { int, str } from '$lib/server/util.js';
 import { testCalendar } from '$lib/server/calendar.js';
 import { ROLES } from '$lib/roles.js';
 import { mergeUsers } from '$lib/server/users.js';
+import { getLink, ownedCalendars, chooseCalendar, unlink } from '$lib/server/gcal.js';
+import { isResident } from '$lib/roles.js';
 
 const COLOR = /^#[0-9a-f]{6}$/i;
 const role = (v) => (v in ROLES ? v : 'gast');
 
-export function load({ locals, url }) {
+export async function load({ locals, url }) {
 	const members = db
 		.prepare("SELECT id, username, name, color, role, email, avatar_url, last_seen, password_hash != '' AS hasPassword FROM users WHERE status = 'active' ORDER BY role = 'gast', name")
 		.all();
 	const prefs = db.prepare('SELECT notify_posts, notify_comments FROM users WHERE id = ?').get(locals.user.id);
 	const calendars = db.prepare('SELECT id, name, color, url FROM calendars WHERE user_id = ? ORDER BY id').all(locals.user.id).map((c) => ({ ...c, url: c.url.replace(/(private-)[^/]+/, '$1…') }));
-	const common = { members, prefs, calendars, google: googleEnabled(url), linkError: url.searchParams.get('fel') };
+	let gcal = null;
+	if (isResident(locals.user)) {
+		const l = getLink(locals.user.id);
+		if (l) {
+			gcal = { email: l.account_email, calendarId: l.calendar_id, calendarName: l.calendar_name, options: [], error: null };
+			try {
+				gcal.options = await ownedCalendars(locals.user.id);
+			} catch (e) {
+				gcal.error = e.message;
+			}
+		}
+	}
+	const common = { members, prefs, calendars, gcal, google: googleEnabled(url), linkError: url.searchParams.get('fel'), gcalJustLinked: url.searchParams.get('kalender') === 'kopplad' };
 	if (!locals.user.isAdmin) return common;
 	return {
 		...common,
@@ -111,6 +125,18 @@ export const actions = {
 	loginPhoto: async ({ request, locals }) => {
 		admin(locals);
 		setSetting('login_photo', (await request.formData()).get('on') ? '1' : '0');
+	},
+	gcalChoose: async ({ request, locals }) => {
+		if (!isResident(locals.user)) error(403);
+		const id = (await request.formData()).get('calendar');
+		const c = (await ownedCalendars(locals.user.id).catch(() => [])).find((x) => x.id === id);
+		if (!c) return fail(400, { gcalError: 'Kalendern hittades inte' });
+		chooseCalendar(locals.user.id, c.id, c.name, c.color);
+		return { gcalOk: `Nya händelser hamnar i ${c.name}` };
+	},
+	gcalUnlink: async ({ locals }) => {
+		if (!isResident(locals.user)) error(403);
+		await unlink(locals.user.id);
 	},
 	addCalendar: async ({ request, locals }) => {
 		if (locals.user.role === 'gast') error(403);

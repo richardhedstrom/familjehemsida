@@ -4,6 +4,8 @@ import { exchangeCode } from '$lib/server/google.js';
 import { createSession, setSessionCookie } from '$lib/server/auth.js';
 import { consumeInvite, getInvite } from '$lib/server/invites.js';
 import { randomColor, uniqueUsername } from '$lib/server/users.js';
+import { GCAL_SCOPES, saveLink } from '$lib/server/gcal.js';
+import { isResident } from '$lib/roles.js';
 
 const fail = (msg) => {
 	console.log('Google-inloggning misslyckades:', msg);
@@ -29,6 +31,19 @@ export async function GET({ url, cookies, locals }) {
 	}
 
 	const email = claims.email.toLowerCase();
+
+	// Koppla Google Kalender (skrivrätt) till inloggad boende
+	if (saved.gcal) {
+		const back = (q) => redirect(303, `/familj?${q}#kalender`);
+		if (!isResident(locals.user)) back(`fel=${encodeURIComponent('Bara för er som bor här')}`);
+		const t = claims.tokens;
+		const granted = (t.scope ?? '').split(' ');
+		if (!GCAL_SCOPES.every((s) => granted.includes(s))) back(`fel=${encodeURIComponent('Du behöver kryssa i kalenderbehörigheterna hos Google. Försök igen.')}`);
+		if (!t.refresh_token) back(`fel=${encodeURIComponent('Google skickade ingen nyckel. Ta bort Gundla mosse under myaccount.google.com → Säkerhet → Appar från tredje part och försök igen.')}`);
+		saveLink(locals.user.id, t, email);
+		console.log(`Google Kalender kopplad för användare ${locals.user.id}`);
+		back('kalender=kopplad');
+	}
 
 	// Koppla Google till det konto man redan är inloggad på
 	if (saved.link && locals.user) {

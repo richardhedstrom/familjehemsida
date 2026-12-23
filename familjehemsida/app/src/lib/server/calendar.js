@@ -1,3 +1,4 @@
+import { listEvents, sameCalendar } from './gcal.js';
 // Läser in de boendes kalendrar via hemlig iCal-adress och slår ihop dem.
 import ical from 'node-ical';
 import { db } from './db.js';
@@ -42,8 +43,29 @@ export async function events(from, to) {
 		.all();
 	const out = [];
 	const errors = [];
+	// Kopplade Google-kalendrar läses via API:t (direkt uppdaterade, och händelserna går att ta bort).
+	const links = db
+		.prepare("SELECT g.*, u.name, u.color AS ucolor, u.avatar_url FROM google_cal g JOIN users u ON u.id = g.user_id WHERE u.status = 'active' AND u.role != 'gast' AND g.calendar_id IS NOT NULL")
+		.all();
+	const viaApi = new Set();
+	for (const l of links) {
+		l.twin = cals.find((c) => c.id === l.user_id && sameCalendar(c.url, l.calendar_id));
+		l.cal = { name: l.twin?.cname ?? l.calendar_name ?? 'Google', color: l.twin?.ccolor ?? l.color ?? l.ucolor };
+	}
+	// API först. Lyckas det hoppas samma kalenders iCal-adress över; misslyckas det används iCal som reserv.
 	await Promise.all(
-		cals.map(async (u) => {
+		links.map(async (l) => {
+			try {
+				const items = await listEvents(l, from, to);
+				for (const e of items) out.push({ ...e, who: { id: l.user_id, name: l.name, color: l.ucolor, avatar_url: l.avatar_url }, cal: l.cal });
+				if (l.twin) viaApi.add(l.twin.cid);
+			} catch (e) {
+				errors.push(`${l.name} (${l.cal.name}): ${e.message}${l.twin ? ' Visar iCal-kopian i stället, utan möjlighet att ta bort.' : ''}`);
+			}
+		})
+	);
+	await Promise.all([
+		...cals.filter((c) => !viaApi.has(c.cid)).map(async (u) => {
 			try {
 				const data = await load(u.url);
 				for (const ev of Object.values(data)) {
@@ -72,7 +94,7 @@ export async function events(from, to) {
 				errors.push(`${u.name} (${u.cname}): ${e.message}`);
 			}
 		})
-	);
+	]);
 	// Samma händelse i båda kalendrarna (t.ex. inbjudan) visas en gång med båda personerna
 	const merged = new Map();
 	for (const e of out) {
@@ -81,9 +103,10 @@ export async function events(from, to) {
 			const m = merged.get(k);
 			if (!m.whos.some((w) => w.id === e.who.id)) m.whos.push(e.who);
 			if (!m.cals.some((c) => c.name === e.cal.name)) m.cals.push(e.cal);
-		} else merged.set(k, { ...e, whos: [e.who], cals: [e.cal] });
+			if (e.g) m.gs.push(e.g);
+		} else merged.set(k, { ...e, whos: [e.who], cals: [e.cal], gs: e.g ? [e.g] : [] });
 	}
 	const key = (e) => (e.allDay ? new Date(e.start + 'T00:00:00').getTime() - 1 : e.start);
-	const multi = cals.length > new Set(cals.map((c) => c.id)).size; // någon har fler än en kalender
+	const multi = cals.length + links.filter((l) => ![...viaApi].some((cid) => cals.find((c) => c.cid === cid)?.id === l.user_id)).length > new Set([...cals.map((c) => c.id), ...links.map((l) => l.user_id)]).size; // någon har fler än en kalender
 	return { events: [...merged.values()].sort((a, b) => key(a) - key(b)), errors, multi };
 }

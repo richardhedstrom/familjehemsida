@@ -19,7 +19,7 @@ export function baseUrl(url) {
 
 const b64url = (buf) => buf.toString('base64url');
 
-export function authorizeUrl(url, state, verifier) {
+export function authorizeUrl(url, state, verifier, extra = null) {
 	const challenge = b64url(crypto.createHash('sha256').update(verifier).digest());
 	const p = new URLSearchParams({
 		client_id: env.GOOGLE_CLIENT_ID,
@@ -31,6 +31,14 @@ export function authorizeUrl(url, state, verifier) {
 		code_challenge_method: 'S256',
 		prompt: 'select_account'
 	});
+	if (extra) {
+		// Kalenderkoppling: be om skrivbehörighet och en refresh-token som håller
+		p.set('scope', ['openid', 'email', ...extra.scopes].join(' '));
+		p.set('access_type', 'offline');
+		p.set('prompt', 'consent select_account');
+		p.set('include_granted_scopes', 'true');
+		if (extra.hint) p.set('login_hint', extra.hint);
+	}
 	return `https://accounts.google.com/o/oauth2/v2/auth?${p}`;
 }
 
@@ -49,10 +57,12 @@ export async function exchangeCode(url, code, verifier) {
 		})
 	});
 	if (!res.ok) throw new Error(`Google svarade ${res.status}`);
-	const { id_token } = await res.json();
+	const tokens = await res.json();
+	const { id_token } = tokens;
 	const claims = JSON.parse(Buffer.from(id_token.split('.')[1], 'base64url').toString());
 	if (claims.aud !== env.GOOGLE_CLIENT_ID) throw new Error('Fel mottagare i token');
 	if (!['https://accounts.google.com', 'accounts.google.com'].includes(claims.iss)) throw new Error('Fel utfärdare');
 	if (!claims.email_verified) throw new Error('E-postadressen är inte verifierad hos Google');
+	Object.defineProperty(claims, 'tokens', { value: tokens, enumerable: false });
 	return claims;
 }
