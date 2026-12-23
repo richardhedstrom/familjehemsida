@@ -150,7 +150,7 @@
 								<span class="text-2xl leading-none">{t.emoji}</span>
 								<div class="min-w-0 flex-1">
 									<div class="truncate font-medium">{t.name}</div>
-									<div class="text-xs text-stone-500">{t.start ? fmtRange(t.start, t.end) : ''}</div>
+									<div class="text-xs text-stone-500">{t.start ? fmtRange(t.start, t.end) : ''}{#if t.open?.length}<span class="text-amber-700 dark:text-amber-300"> · {t.open.length} inte klart</span>{/if}</div>
 								</div>
 								{#if t.start}<span class="shrink-0 text-xs font-medium text-moss-700 dark:text-moss-300">{countdown(t)}</span>{/if}
 							</a>

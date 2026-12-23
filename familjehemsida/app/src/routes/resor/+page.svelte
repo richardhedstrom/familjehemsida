@@ -1,5 +1,5 @@
 <script>
-	import { Plane, BedDouble, MapPin, Info, Luggage } from '@lucide/svelte';
+	import { Plane, BedDouble, MapPin, Info, Luggage, CircleDashed } from '@lucide/svelte';
 	import { countdown, fmtDay, fmtRange, nights, daysUntil } from '$lib/trips.js';
 	let { data } = $props();
 	const icon = (t) => (t === 'flight' ? Plane : t === 'stay' ? BedDouble : MapPin);
@@ -52,6 +52,12 @@
 							</li>
 						{/each}
 					</ol>
+				{/if}
+				{#if t.open.length}
+					<div class="mx-5 mb-4 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:bg-amber-500/10 dark:text-amber-200">
+						<div class="mb-1 font-medium">Inte klart ännu</div>
+						{#each t.open as o}<div class="flex items-start gap-2"><CircleDashed size={14} class="mt-0.5 shrink-0" />{o}</div>{/each}
+					</div>
 				{/if}
 				{#if t.text}<p class="px-5 py-4 text-sm whitespace-pre-line text-stone-600">{t.text}</p>{/if}
 				{#if t.notes.length}

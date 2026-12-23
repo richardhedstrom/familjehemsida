@@ -1,5 +1,8 @@
 # Ändringar
 
+## 0.8.1
+- Resor: ny ruta **Inte klart ännu** per resa (obekräftade ombokningar, nätter utan boende, flyg som inte hittas i mejlen). Startsidan visar hur många punkter som är öppna.
+
 ## 0.8.0
 - Ny sida **Resor** (bara boende): kommande resor med flyg och boende i tidsordning och nedräkning. Syns också på startsidan och överst i Kalendern.
 - Resorna hämtas från listan "Resor" i Home Assistant, som uppdateras varje morgon från resemejlen. Hemsidan har ingen åtkomst till mejlen.

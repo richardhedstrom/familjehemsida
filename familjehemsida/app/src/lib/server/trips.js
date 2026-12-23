@@ -1,6 +1,6 @@
 // Kommande resor från HA-listan "Resor" (local_todo). Fylls i dagligen av en schemalagd genomgång av mejlen,
 // så att Pi:n aldrig behöver komma åt mejlen. Varje rad: rubrik = resans namn, förfallodatum = startdatum,
-// beskrivning = JSON ({ start, end, place, emoji, items: [{ type, date, time, end, title, detail }], notes }).
+// beskrivning = JSON ({ start, end, place, emoji, items: [{ type, date, time, end, title, detail }], notes, open }).
 // En rad med vanlig text som beskrivning fungerar också (då visas texten som den är).
 import { allStates, haAvailable, haFetch } from './ha.js';
 
@@ -24,6 +24,7 @@ function parse(item) {
 		who: d?.who ?? [],
 		items: Array.isArray(d?.items) ? d.items.filter((i) => i && i.title).sort((a, b) => `${a.date}${a.time ?? ''}`.localeCompare(`${b.date}${b.time ?? ''}`)) : [],
 		notes: Array.isArray(d?.notes) ? d.notes : [],
+		open: Array.isArray(d?.open) ? d.open.filter((x) => typeof x === 'string' && x.trim()) : [],
 		text: d ? null : (item.description ?? null)
 	};
 }
