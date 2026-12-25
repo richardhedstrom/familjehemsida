@@ -10,7 +10,7 @@ import { db, getSetting, UPLOAD_DIR } from './db.js';
 import { tokenForMail } from './links.js';
 import { isResident } from '../roles.js';
 
-export const mailConfigured = () => !!(env.GMAIL_ADDRESS && env.GMAIL_APP_PASSWORD);
+export const mailConfigured = () => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(env.GMAIL_ADDRESS ?? '') && !!env.GMAIL_APP_PASSWORD;
 export const mailOthers = () => getSetting('mail_others', '0') === '1';
 const site = () => (env.SITE_URL || 'https://gundlamosse.se').replace(/\/$/, '');
 

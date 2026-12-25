@@ -1,5 +1,8 @@
 # Ändringar
 
+## 0.12.1
+- Rättat: appen startade inte när gmail_address var tom.
+
 ## 0.12.0
 - Dagens bild: en bild och en rad, klart på en halv minut (knapp på startsidan och i Berättelser).
 - "Meddela alla" är en ruta på inlägget, tom från början. Då får alla som följer en notis och ett mejl med bilden. Går att göra i efterhand från ⋯, en gång per inlägg.
