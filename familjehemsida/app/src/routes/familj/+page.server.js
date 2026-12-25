@@ -16,8 +16,11 @@ const role = (v) => (v in ROLES ? v : 'gast');
 
 export async function load({ locals, url }) {
 	const members = db
-		.prepare("SELECT id, username, name, color, role, email, avatar_url, last_seen, password_hash != '' AS hasPassword FROM users WHERE status = 'active' ORDER BY role = 'gast', name")
-		.all();
+		.prepare("SELECT id, username, name, color, role, email, avatar_url, last_seen, password_hash != '' AS hasPassword FROM users WHERE status = 'active' ORDER BY role = 'gast', role = 'familj', name")
+		.all()
+		// Bara de som bor här ser alla som har tillgång. Övriga ser huset och sig själva.
+		.filter((m) => isResident(locals.user) || m.role !== 'gast' || m.id === locals.user.id)
+		.map((m) => (isResident(locals.user) ? m : { id: m.id, name: m.name, color: m.color, role: m.role, avatar_url: m.avatar_url, username: m.id === locals.user.id ? m.username : undefined, email: m.id === locals.user.id ? m.email : undefined }));
 	const prefs = db.prepare('SELECT notify_posts, notify_comments FROM users WHERE id = ?').get(locals.user.id);
 	const calendars = db.prepare('SELECT id, name, color, url FROM calendars WHERE user_id = ? ORDER BY id').all(locals.user.id).map((c) => ({ ...c, url: c.url.replace(/(private-)[^/]+/, '$1…') }));
 	let gcal = null;
@@ -139,7 +142,7 @@ export const actions = {
 		await unlink(locals.user.id);
 	},
 	addCalendar: async ({ request, locals }) => {
-		if (locals.user.role === 'gast') error(403);
+		if (!isResident(locals.user)) error(403);
 		const f = await request.formData();
 		const url = str(f, 'url', { max: 1000 }).replace(/\s+/g, '');
 		const name = str(f, 'name', { max: 40 }) || 'Kalender';

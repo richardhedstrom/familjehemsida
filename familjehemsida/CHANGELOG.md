@@ -1,5 +1,10 @@
 # Ändringar
 
+## 0.11.0
+- Ny roll **Familj** för barnen. De syns under "Vi i huset" tillsammans med er, men ser inte kalendrar, resplan, Hemma, listor eller veckobrev.
+- Vänner ser bara huset och sig själva, och ingen lista över andra som har tillgång. Den som kommenterar eller reagerar syns fortfarande med namn.
+- Inbjudningar och godkännanden kan ge rollen Familj.
+
 ## 0.10.2
 - Berättelser: ny ⋯-meny på varje inlägg i flödet och på inläggssidan. Där finns Öppna, Redigera, Ta bort bilden eller filmen som visas, och Ta bort inlägget. Sidan frågar alltid först.
 - Namnet överst på ett inlägg leder nu till själva inlägget.

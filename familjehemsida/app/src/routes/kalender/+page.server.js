@@ -13,7 +13,7 @@ export async function load({ url, locals }) {
 	const r = await events(from, to);
 	const connected = db
 		.prepare(
-			"SELECT name, color, avatar_url, (EXISTS (SELECT 1 FROM calendars c WHERE c.user_id = users.id) OR EXISTS (SELECT 1 FROM google_cal g WHERE g.user_id = users.id AND g.calendar_id IS NOT NULL)) AS on_ FROM users WHERE role != 'gast' AND status = 'active'"
+			"SELECT name, color, avatar_url, (EXISTS (SELECT 1 FROM calendars c WHERE c.user_id = users.id) OR EXISTS (SELECT 1 FROM google_cal g WHERE g.user_id = users.id AND g.calendar_id IS NOT NULL)) AS on_ FROM users WHERE role IN ('admin','boende') AND status = 'active'"
 		)
 		.all();
 	const l = getLink(locals.user.id);

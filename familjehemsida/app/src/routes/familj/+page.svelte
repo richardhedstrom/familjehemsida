@@ -122,6 +122,7 @@
 							<form method="POST" action="?/approve" use:enhance class="flex gap-1.5">
 								<input type="hidden" name="id" value={p.id} />
 								<button name="role" value="gast" class="btn px-3 py-2">Godkänn som gäst</button>
+								<button name="role" value="familj" class="btn-ghost">Familj</button>
 								<button name="role" value="boende" class="btn-ghost">Boende</button>
 							</form>
 							<form method="POST" action="?/reject" use:enhance>
@@ -141,7 +142,8 @@
 					<div class="grid gap-3 sm:grid-cols-[1fr_auto]">
 						<input name="name" placeholder="Namn, t.ex. Bodhi (valfritt)" />
 						<select name="role">
-							<option value="gast">Som gäst</option>
+							<option value="gast">Som vän/gäst</option>
+							<option value="familj">Som familj (barnen)</option>
 							<option value="boende">Som boende</option>
 						</select>
 					</div>
@@ -180,12 +182,13 @@
 		<section>
 			{#if form?.memberOk}<p class="mb-3 rounded-xl bg-moss-50 px-4 py-2.5 text-sm text-moss-800 dark:bg-moss-900/40 dark:text-moss-200">{form.memberOk}</p>{/if}
 			{#if form?.memberError}<p class="mb-3 rounded-xl bg-red-50 px-4 py-2.5 text-sm text-red-700 dark:bg-red-950/40">{form.memberError}</p>{/if}
-			<h2 class="mb-3 text-xl font-semibold">Vi som bor här</h2>
+			<h2 class="mb-3 text-xl font-semibold">Vi i huset</h2>
 			<div class="card divide-y divide-stone-100 dark:divide-white/5">
 				{#each residents as m (m.id)}{@render member(m)}{/each}
 			</div>
 			{#if guests.length}
-				<h2 class="mt-8 mb-3 text-xl font-semibold">Familj & vänner</h2>
+				<h2 class="mt-8 mb-3 text-xl font-semibold">{data.user.role === 'gast' ? 'Du' : 'Vänner & släkt'}</h2>
+				{#if data.user.role === 'admin' || data.user.role === 'boende'}<p class="-mt-2 mb-3 text-xs text-stone-500">Bara ni som bor här ser den här listan. Vänner ser huset och sig själva.</p>{/if}
 				<div class="card divide-y divide-stone-100 dark:divide-white/5">
 					{#each guests as m (m.id)}{@render member(m)}{/each}
 				</div>
@@ -252,7 +255,7 @@
 
 		<NotifySettings prefs={data.prefs} />
 
-		{#if data.user.role !== 'gast'}
+		{#if data.user.role === 'admin' || data.user.role === 'boende'}
 			<section id="kalender" class="card flex flex-col gap-3 p-5">
 				<h2 class="text-lg font-semibold">Mina kalendrar</h2>
 				<div class="rounded-xl border border-stone-200 p-3 dark:border-white/10">

@@ -3,15 +3,18 @@ import { md } from './markdown.js';
 
 const imagesQ = db.prepare('SELECT url, width, height, poster FROM story_images WHERE story_id = ? ORDER BY sort, id');
 const reactionsQ = db.prepare('SELECT emoji, COUNT(*) AS n FROM likes WHERE story_id = ? GROUP BY emoji ORDER BY n DESC, MIN(created_at)');
-const reactorsQ = db.prepare('SELECT u.name, l.emoji FROM likes l JOIN users u ON u.id = l.user_id WHERE l.story_id = ? ORDER BY l.created_at DESC');
+const reactorsQ = db.prepare('SELECT u.id, u.name, u.role, l.emoji FROM likes l JOIN users u ON u.id = l.user_id WHERE l.story_id = ? ORDER BY l.created_at DESC');
 
 /** Reaktioner på ett inlägg: antal per smiley, vilka som reagerat och min egen. */
 export function reactions(storyId, me) {
-	const who = reactorsQ.all(storyId);
+	const all = reactorsQ.all(storyId);
+	// Den som reagerar syns med namn för alla som ser inlägget (som en kommentar).
+	const who = all;
 	return {
-		likes: who.length,
+		likes: all.length,
 		reactions: reactionsQ.all(storyId),
 		reactors: who.map((r) => ({ name: r.name.split(' ')[0], emoji: r.emoji })),
+		others: all.length - who.length,
 		my: db.prepare('SELECT emoji FROM likes WHERE story_id = ? AND user_id = ?').get(storyId, me)?.emoji ?? null
 	};
 }

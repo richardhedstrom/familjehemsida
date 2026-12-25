@@ -45,7 +45,7 @@ export async function events(from, to) {
 	const errors = [];
 	// Kopplade Google-kalendrar läses via API:t (direkt uppdaterade, och händelserna går att ta bort).
 	const links = db
-		.prepare("SELECT g.*, u.name, u.color AS ucolor, u.avatar_url FROM google_cal g JOIN users u ON u.id = g.user_id WHERE u.status = 'active' AND u.role != 'gast' AND g.calendar_id IS NOT NULL")
+		.prepare("SELECT g.*, u.name, u.color AS ucolor, u.avatar_url FROM google_cal g JOIN users u ON u.id = g.user_id WHERE u.status = 'active' AND u.role IN ('admin','boende') AND g.calendar_id IS NOT NULL")
 		.all();
 	const viaApi = new Set();
 	for (const l of links) {

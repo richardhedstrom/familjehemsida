@@ -47,10 +47,11 @@
 	}
 	const names = $derived.by(() => {
 		const r = post.reactors ?? [];
-		if (!r.length) return '';
-		if (r.length === 1) return r[0].name;
-		if (r.length === 2) return `${r[0].name} och ${r[1].name}`;
-		return `${r[0].name} och ${r.length - 1} till`;
+		const o = post.others ?? 0;
+		if (!r.length) return o ? `${o} ${o === 1 ? 'person' : 'personer'}` : '';
+		if (r.length === 1 && !o) return r[0].name;
+		if (r.length === 2 && !o) return `${r[0].name} och ${r[1].name}`;
+		return `${r[0].name} och ${r.length - 1 + o} till`;
 	});
 </script>
 
@@ -90,6 +91,7 @@
 	{#if showWho}
 		<div class="mt-1 flex flex-wrap gap-1.5 px-4">
 			{#each post.reactors as r}<span class="rounded-full bg-stone-100 px-2 py-0.5 text-xs dark:bg-white/10">{r.emoji} {r.name}</span>{/each}
+			{#if post.others}<span class="rounded-full bg-stone-100 px-2 py-0.5 text-xs text-stone-500 dark:bg-white/10">+{post.others} till</span>{/if}
 		</div>
 	{/if}
 {/if}

@@ -1,6 +1,6 @@
 import { db } from '$lib/server/db.js';
 import { housePhoto, housePhotos } from '$lib/server/house.js';
-import { isResident } from '$lib/roles.js';
+import { isResident, isHouse } from '$lib/roles.js';
 import { weather, house } from '$lib/server/home.js';
 import { events } from '$lib/server/calendar.js';
 import { trips } from '$lib/server/trips.js';
@@ -16,7 +16,11 @@ const storiesQ = (n) =>
 		.all(n);
 
 export async function load({ locals }) {
-	const users = db.prepare("SELECT id, name, color, avatar_url, role FROM users WHERE status = 'active' ORDER BY role = 'gast', name").all();
+	// Vänner ser bara huset (boende + familj) och sig själva, aldrig vilka andra som har tillgång.
+	const users = db
+		.prepare("SELECT id, name, color, avatar_url, role FROM users WHERE status = 'active' ORDER BY role = 'gast', role = 'familj', name")
+		.all()
+		.filter((u) => isResident(locals.user) || u.role !== 'gast' || u.id === locals.user.id);
 	const base = { photo: housePhoto(), users, weather: await weather() };
 
 	if (!isResident(locals.user)) {

@@ -64,7 +64,7 @@
 	{/if}
 
 	<section>
-		<h2 class="mb-3 text-2xl font-semibold">Vi som bor här</h2>
+		<h2 class="mb-3 text-2xl font-semibold">Vi i huset</h2>
 		<div class="flex flex-wrap gap-4">
 			{#each residents as u}
 				<div class="flex flex-col items-center gap-1.5">
