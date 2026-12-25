@@ -10,7 +10,7 @@ export function init() {
 	startWeekly();
 }
 
-const PUBLIC = ['/login', '/setup', '/inbjudan', '/auth', '/hus', '/manifest.webmanifest', '/service-worker.js'];
+const PUBLIC = ['/login', '/in', '/setup', '/inbjudan', '/auth', '/hus', '/manifest.webmanifest', '/service-worker.js'];
 const PENDING_OK = ['/vantar', '/logout'];
 const match = (p, list) => list.some((x) => p === x || p.startsWith(x + '/'));
 

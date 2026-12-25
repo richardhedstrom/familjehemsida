@@ -190,6 +190,34 @@ const migrations = [
 		calendar_name TEXT,
 		color TEXT
 	);
+	`,
+	// Personliga länkar, mejlnotiser och "nytt sedan sist"
+	`
+	CREATE TABLE login_links (
+		id INTEGER PRIMARY KEY,
+		user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+		token TEXT NOT NULL UNIQUE,
+		created_at INTEGER NOT NULL DEFAULT (unixepoch()),
+		expires_at INTEGER NOT NULL,
+		last_used INTEGER,
+		uses INTEGER NOT NULL DEFAULT 0
+	);
+	ALTER TABLE users ADD COLUMN notify_email INTEGER NOT NULL DEFAULT 1;
+	ALTER TABLE users ADD COLUMN seen_feed_at INTEGER;
+	ALTER TABLE users ADD COLUMN mailed_at INTEGER;
+	CREATE TABLE mail_queue (
+		id INTEGER PRIMARY KEY,
+		user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+		kind TEXT NOT NULL,
+		story_id INTEGER REFERENCES stories(id) ON DELETE CASCADE,
+		actor TEXT,
+		text TEXT,
+		created_at INTEGER NOT NULL DEFAULT (unixepoch())
+	);
+	ALTER TABLE users ADD COLUMN seen_prev_at INTEGER;
+	ALTER TABLE stories ADD COLUMN notified_at INTEGER;
+	UPDATE users SET seen_feed_at = unixepoch(), seen_prev_at = unixepoch();
+	UPDATE stories SET notified_at = created_at;
 	`
 ];
 

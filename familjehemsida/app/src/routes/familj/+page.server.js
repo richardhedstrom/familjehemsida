@@ -10,6 +10,8 @@ import { ROLES } from '$lib/roles.js';
 import { mergeUsers } from '$lib/server/users.js';
 import { getLink, ownedCalendars, chooseCalendar, unlink } from '$lib/server/gcal.js';
 import { isResident } from '$lib/roles.js';
+import { createLink, linkFor, revokeLinks, LINK_ROLES } from '$lib/server/links.js';
+import { mailConfigured, mailOthers, mailTest, recipients } from '$lib/server/mail.js';
 
 const COLOR = /^#[0-9a-f]{6}$/i;
 const role = (v) => (v in ROLES ? v : 'gast');
@@ -21,7 +23,7 @@ export async function load({ locals, url }) {
 		// Bara de som bor här ser alla som har tillgång. Övriga ser huset och sig själva.
 		.filter((m) => isResident(locals.user) || m.role !== 'gast' || m.id === locals.user.id)
 		.map((m) => (isResident(locals.user) ? m : { id: m.id, name: m.name, color: m.color, role: m.role, avatar_url: m.avatar_url, username: m.id === locals.user.id ? m.username : undefined, email: m.id === locals.user.id ? m.email : undefined }));
-	const prefs = db.prepare('SELECT notify_posts, notify_comments FROM users WHERE id = ?').get(locals.user.id);
+	const prefs = db.prepare('SELECT notify_posts, notify_comments, notify_email FROM users WHERE id = ?').get(locals.user.id);
 	const calendars = db.prepare('SELECT id, name, color, url FROM calendars WHERE user_id = ? ORDER BY id').all(locals.user.id).map((c) => ({ ...c, url: c.url.replace(/(private-)[^/]+/, '$1…') }));
 	let gcal = null;
 	if (isResident(locals.user)) {
@@ -39,6 +41,8 @@ export async function load({ locals, url }) {
 	if (!locals.user.isAdmin) return common;
 	return {
 		...common,
+		members: members.map((m) => (LINK_ROLES.includes(m.role) ? { ...m, link: linkFor(m.id) } : m)),
+		mail: { configured: mailConfigured(), others: mailOthers(), from: process.env.GMAIL_ADDRESS ?? '', count: mailConfigured() ? recipients(locals.user.id).length : 0, allCount: db.prepare("SELECT COUNT(*) n FROM users WHERE status = 'active' AND notify_email = 1 AND email IS NOT NULL AND email != ''").get().n },
 		pendingUsers: db.prepare("SELECT id, name, email, avatar_url, color, created_at FROM users WHERE status = 'pending' ORDER BY created_at").all(),
 		invites: db
 			.prepare('SELECT id, token, name, role, uses_left, expires_at FROM invites WHERE uses_left > 0 AND expires_at > unixepoch() ORDER BY created_at DESC')
@@ -88,6 +92,32 @@ export const actions = {
 		const id = int(f.get('id'));
 		if (id === locals.user.id) return fail(400, { memberError: 'Du kan inte ändra din egen roll' });
 		db.prepare('UPDATE users SET role = ?, is_admin = ? WHERE id = ?').run(role(f.get('role')), f.get('role') === 'admin' ? 1 : 0, id);
+		if (!LINK_ROLES.includes(role(f.get('role')))) revokeLinks(id);
+	},
+	makeLink: async ({ request, locals }) => {
+		admin(locals);
+		try {
+			createLink(int((await request.formData()).get('id')));
+		} catch (e) {
+			return fail(400, { memberError: e.message });
+		}
+	},
+	revokeLink: async ({ request, locals }) => {
+		admin(locals);
+		revokeLinks(int((await request.formData()).get('id')));
+	},
+	mailOthers: async ({ request, locals }) => {
+		admin(locals);
+		setSetting('mail_others', (await request.formData()).get('on') ? '1' : '0');
+	},
+	mailTest: async ({ locals }) => {
+		admin(locals);
+		try {
+			await mailTest(db.prepare('SELECT id, name, email, role FROM users WHERE id = ?').get(locals.user.id));
+			return { mailOk: `Testmejl skickat till ${locals.user.email}` };
+		} catch (e) {
+			return fail(400, { mailError: e.message });
+		}
 	},
 	removeMember: async ({ request, locals }) => {
 		admin(locals);
@@ -173,7 +203,7 @@ export const actions = {
 	},
 	notify: async ({ request, locals }) => {
 		const f = await request.formData();
-		db.prepare('UPDATE users SET notify_posts = ?, notify_comments = ? WHERE id = ?').run(f.get('posts') ? 1 : 0, f.get('comments') ? 1 : 0, locals.user.id);
+		db.prepare('UPDATE users SET notify_posts = ?, notify_comments = ?, notify_email = ? WHERE id = ?').run(f.get('posts') ? 1 : 0, f.get('comments') ? 1 : 0, f.get('email') ? 1 : 0, locals.user.id);
 	},
 	profile: async ({ request, locals }) => {
 		const f = await request.formData();

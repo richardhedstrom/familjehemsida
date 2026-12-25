@@ -2,7 +2,7 @@
 	import { uploadStarted, uploadDone } from '$lib/autorefresh.js';
 	import { enhance } from '$app/forms';
 	import { invalidateAll } from '$app/navigation';
-	import { LogOut, Trash2, KeyRound, Merge, CalendarPlus, CalendarCheck, Send, Copy, Check, Share2, ImagePlus, Loader2, UserCheck, X, Link2 } from '@lucide/svelte';
+	import { LogOut, Trash2, KeyRound, Merge, CalendarPlus, CalendarCheck, Send, Copy, Check, Share2, ImagePlus, Loader2, UserCheck, X, Link2, Mail, RefreshCw } from '@lucide/svelte';
 	const CAL_COLORS = ['#2f5d46', '#c2663a', '#3b6ea5', '#8a5aa8', '#b08a2e'];
 	import Avatar from '$lib/components/Avatar.svelte';
 	import NotifySettings from '$lib/components/NotifySettings.svelte';
@@ -14,6 +14,7 @@
 	let myColor = $state(data.user.color);
 	let resetFor = $state(null);
 	let mergeFor = $state(null);
+	let linkOpen = $state(null);
 	let copied = $state(false);
 	let uploading = $state(0);
 	let fileInput;
@@ -73,7 +74,10 @@
 					{#each Object.entries(ROLES) as [k, v]}<option value={k} selected={m.role === k}>{v}</option>{/each}
 				</select>
 			</form>
-			<button class="btn-ghost px-2" aria-label="Sätt lösenord" onclick={() => { mergeFor = null; resetFor = resetFor === m.id ? null : m.id; }}><KeyRound size={16} /></button>
+			{#if m.role === 'familj' || m.role === 'gast'}
+				<button class="btn-ghost px-2 {m.link ? 'text-moss-600' : ''}" aria-label="Personlig länk" title="Personlig länk" onclick={() => { resetFor = null; mergeFor = null; linkOpen = linkOpen === m.id ? null : m.id; }}><Link2 size={16} /></button>
+			{/if}
+			<button class="btn-ghost px-2" aria-label="Sätt lösenord" onclick={() => { linkOpen = null; mergeFor = null; resetFor = resetFor === m.id ? null : m.id; }}><KeyRound size={16} /></button>
 			<button class="btn-ghost px-2" aria-label="Slå ihop med annat konto" title="Slå ihop med annat konto" onclick={() => { resetFor = null; mergeFor = mergeFor === m.id ? null : m.id; }}><Merge size={16} /></button>
 			<form method="POST" action="?/removeMember" use:enhance onsubmit={(e) => { if (!confirm(`Ta bort ${m.name}?`)) e.preventDefault(); }}>
 				<input type="hidden" name="id" value={m.id} />
@@ -83,6 +87,32 @@
 			<span class="rounded-full bg-stone-100 px-2.5 py-1 text-xs font-medium text-stone-600 dark:bg-white/5 dark:text-stone-400">{ROLES[m.role]}</span>
 		{/if}
 	</div>
+	{#if linkOpen === m.id}
+		{@const url = m.link ? `${data.base}/in/${m.link.token}` : null}
+		<div class="flex flex-col gap-2 bg-sand-50 px-4 py-3 text-sm dark:bg-white/[0.02]">
+			<p class="text-stone-600 dark:text-stone-400">Med den personliga länken kommer {m.name.split(' ')[0]} in med ett tryck, utan lösenord. Den gäller i 180 dagar och ger bara {m.name.split(' ')[0]}s egen åtkomst. Skickas den vidare kommer andra in som {m.name.split(' ')[0]}, så skapa en ny eller återkalla om det händer.</p>
+			{#if url}
+				<div class="flex gap-2">
+					<input readonly value={url} class="min-w-0 flex-1 font-mono text-xs" onfocus={(e) => e.currentTarget.select()} />
+					<button type="button" class="btn-ghost border border-stone-200 px-2.5 dark:border-white/10" aria-label="Kopiera" onclick={() => copy(url)}>{#if copied}<Check size={16} />{:else}<Copy size={16} />{/if}</button>
+					{#if typeof navigator !== 'undefined' && navigator.share}<button type="button" class="btn px-2.5" aria-label="Dela" onclick={() => share(url, m.name.split(' ')[0])}><Share2 size={16} /></button>{/if}
+				</div>
+				<p class="text-xs text-stone-500">Gäller {daysLeft(m.link.expires_at)} dagar till{#if m.link.last_used} · senast använd {relative(m.link.last_used)}{:else} · inte använd än{/if}</p>
+				<div class="flex gap-2">
+					<form method="POST" action="?/makeLink" use:enhance onsubmit={(e) => { if (!confirm('Skapa en ny länk? Den gamla slutar fungera.')) e.preventDefault(); }}>
+						<input type="hidden" name="id" value={m.id} /><button class="btn-ghost"><RefreshCw size={15} /> Ny länk</button>
+					</form>
+					<form method="POST" action="?/revokeLink" use:enhance onsubmit={(e) => { if (!confirm('Återkalla länken?')) e.preventDefault(); }}>
+						<input type="hidden" name="id" value={m.id} /><button class="btn-danger">Återkalla</button>
+					</form>
+				</div>
+			{:else}
+				<form method="POST" action="?/makeLink" use:enhance>
+					<input type="hidden" name="id" value={m.id} /><button class="btn"><Link2 size={16} /> Skapa personlig länk</button>
+				</form>
+			{/if}
+		</div>
+	{/if}
 	{#if mergeFor === m.id}
 		<form method="POST" action="?/mergeMember" use:enhance={() => async ({ update }) => { await update(); mergeFor = null; }}
 			onsubmit={(e) => { const sel = e.currentTarget.into; if (!confirm(`Flytta allt från ${m.name} till ${sel.options[sel.selectedIndex].text} och ta bort ${m.name}?`)) e.preventDefault(); }}
@@ -254,6 +284,28 @@
 		</form>
 
 		<NotifySettings prefs={data.prefs} />
+
+		{#if data.mail}
+			<section class="card flex flex-col gap-3 p-5">
+				<h2 class="flex items-center gap-2 text-lg font-semibold"><Mail size={18} /> Mejlutskick</h2>
+				{#if !data.mail.configured}
+					<p class="text-sm text-stone-600 dark:text-stone-400">Inte inställt än. Fyll i <b>gmail_address</b> och <b>gmail_app_password</b> under appens Konfiguration i Home Assistant och starta om appen.</p>
+				{:else}
+					<p class="text-sm text-stone-600 dark:text-stone-400">Mejl skickas från {data.mail.from}, bara när någon kryssar i <b>Meddela alla</b> på ett inlägg.</p>
+					<form method="POST" action="?/mailOthers" use:enhance={() => async ({ update }) => update({ reset: false })}>
+						<label class="flex items-start gap-2 font-normal">
+							<input type="checkbox" name="on" checked={data.mail.others} class="mt-1 size-4" onchange={(e) => { if (e.currentTarget.checked && !confirm(`Slå på mejl till alla ${data.mail.allCount} som har e-post, alltså även familj och vänner?`)) { e.currentTarget.checked = false; return; } e.currentTarget.form.requestSubmit(); }} />
+							<span>Skicka till familj och vänner också<br /><span class="text-xs text-stone-500">{data.mail.others ? `På: går till ${data.mail.count} personer.` : `Av: bara ni som bor här får mejl (${data.mail.count} st).`}</span></span>
+						</label>
+					</form>
+					<form method="POST" action="?/mailTest" use:enhance>
+						<button class="btn-ghost justify-start border border-stone-200 dark:border-white/10"><Send size={15} /> Skicka testmejl till mig</button>
+					</form>
+					{#if form?.mailOk}<p class="text-sm text-moss-600">{form.mailOk}</p>{/if}
+					{#if form?.mailError}<p class="text-sm text-red-600">{form.mailError}</p>{/if}
+				{/if}
+			</section>
+		{/if}
 
 		{#if data.user.role === 'admin' || data.user.role === 'boende'}
 			<section id="kalender" class="card flex flex-col gap-3 p-5">

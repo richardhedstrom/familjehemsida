@@ -1,13 +1,16 @@
 <script>
 	import { uploadStarted, uploadDone } from '$lib/autorefresh.js';
 	import { enhance } from '$app/forms';
-	import { ImagePlus, Loader2, MapPin, CalendarDays, X, ChevronLeft, ChevronRight, Play } from '@lucide/svelte';
+	import { ImagePlus, Loader2, MapPin, CalendarDays, X, ChevronLeft, ChevronRight, Play, Camera, BellRing } from '@lucide/svelte';
 
-	let { story = {}, form, submitLabel = 'Publicera' } = $props();
+	// quick = Dagens bild: en bild och en rad, dagens datum.
+	let { story = {}, form, submitLabel = 'Publicera', quick = false, action = undefined } = $props();
+	let notifyAll = $state(false);
+	const todayStr = new Date().toLocaleDateString('sv-SE');
 
 	let title = $state(story.title ?? '');
 	let place = $state(story.place ?? '');
-	let tripDate = $state(story.trip_date ?? '');
+	let tripDate = $state(story.trip_date ?? (quick ? todayStr : ''));
 	let body = $state(story.body ?? '');
 	// { url, thumb } – thumb är null för film utan förhandsbild
 	let images = $state((story.images ?? []).map((i) => ({ url: i.url, thumb: thumbOf(i.url, i.poster) })));
@@ -98,7 +101,7 @@
 	};
 </script>
 
-<form method="POST" use:enhance={() => { saving = true; return async ({ update }) => { await update(); saving = false; }; }} class="flex flex-col gap-5">
+<form method="POST" {action} use:enhance={() => { saving = true; return async ({ update }) => { await update(); saving = false; }; }} class="flex flex-col gap-5">
 	<!-- Bilder -->
 	<div>
 		{#if images.length}
@@ -123,6 +126,7 @@
 		{:else}
 			<button type="button" onclick={() => fileInput.click()} class="flex aspect-[16/9] w-full flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-stone-300 bg-white text-stone-500 transition hover:border-moss-400 hover:text-moss-600 dark:border-white/15 dark:bg-white/[0.03]">
 				{#if uploading}<Loader2 size={32} class="animate-spin" /><span class="text-sm font-medium">Laddar upp {uploading} st…</span>
+				{:else if quick}<Camera size={40} /><span class="text-base font-medium">Ta eller välj en bild</span><span class="text-xs">Film går också bra.</span>
 				{:else}<ImagePlus size={32} /><span class="text-sm font-medium">Välj bilder eller film</span><span class="text-xs">Du kan välja flera på en gång. Film max 100 MB.</span>{/if}
 			</button>
 		{/if}
@@ -130,23 +134,39 @@
 		{#if uploadError}<p class="mt-2 text-sm text-red-600">{uploadError}</p>{/if}
 	</div>
 
-	<input name="title" bind:value={title} placeholder="Rubrik" class="border-0 border-b border-stone-200 bg-transparent px-0 font-display text-2xl font-semibold shadow-none rounded-none focus:ring-0 dark:bg-transparent" />
-	<textarea name="body" bind:value={body} rows="5" placeholder="Berätta något… (valfritt)" class="resize-y leading-relaxed"></textarea>
-
-	<div class="grid gap-3 sm:grid-cols-2">
+	{#if quick}
+		<input name="title" bind:value={title} maxlength="200" placeholder="En rad om bilden (valfritt)" class="text-lg" />
+		<input type="hidden" name="trip_date" value={tripDate} />
 		<div class="relative">
 			<MapPin size={16} class="absolute top-1/2 left-3.5 -translate-y-1/2 text-stone-400" />
-			<input name="place" bind:value={place} placeholder="Plats, t.ex. Lofoten" class="w-full pl-10" />
+			<input name="place" bind:value={place} placeholder="Plats (valfritt)" class="w-full pl-10" />
 		</div>
-		<div class="relative">
-			<CalendarDays size={16} class="absolute top-1/2 left-3.5 -translate-y-1/2 text-stone-400" />
-			<input type="date" name="trip_date" bind:value={tripDate} class="w-full pl-10" />
+	{:else}
+		<input name="title" bind:value={title} placeholder="Rubrik" class="border-0 border-b border-stone-200 bg-transparent px-0 font-display text-2xl font-semibold shadow-none rounded-none focus:ring-0 dark:bg-transparent" />
+		<textarea name="body" bind:value={body} rows="5" placeholder="Berätta något… (valfritt)" class="resize-y leading-relaxed"></textarea>
+
+		<div class="grid gap-3 sm:grid-cols-2">
+			<div class="relative">
+				<MapPin size={16} class="absolute top-1/2 left-3.5 -translate-y-1/2 text-stone-400" />
+				<input name="place" bind:value={place} placeholder="Plats, t.ex. Lofoten" class="w-full pl-10" />
+			</div>
+			<div class="relative">
+				<CalendarDays size={16} class="absolute top-1/2 left-3.5 -translate-y-1/2 text-stone-400" />
+				<input type="date" name="trip_date" bind:value={tripDate} class="w-full pl-10" />
+			</div>
 		</div>
-	</div>
+	{/if}
+
+	{#if !story.id}
+		<label class="flex cursor-pointer items-start gap-3 rounded-xl border border-stone-200 bg-white px-4 py-3 dark:border-white/10 dark:bg-white/[0.03]">
+			<input type="checkbox" name="notify" bind:checked={notifyAll} class="mt-0.5 size-5 shrink-0" />
+			<span class="text-sm"><span class="flex items-center gap-1.5 font-medium"><BellRing size={15} /> Meddela alla</span><span class="text-stone-500">Alla som följer får en notis och ett mejl med bilden. Går också att göra senare, via ⋯ på inlägget.</span></span>
+		</label>
+	{/if}
 
 	{#if form?.error}<p class="text-sm text-red-600">{form.error}</p>{/if}
 	<div class="flex justify-end gap-2">
 		<a href={story.id ? `/berattelser/${story.id}` : '/berattelser'} class="btn-ghost">Avbryt</a>
-		<button class="btn px-6" disabled={uploading > 0 || saving || (!images.length && !title.trim() && !body.trim())}>{saving ? 'Sparar…' : submitLabel}</button>
+		<button class="btn px-6" disabled={uploading > 0 || saving || (quick ? !images.length : !images.length && !title.trim() && !body.trim())}>{saving ? 'Sparar…' : notifyAll ? `${submitLabel} och meddela` : submitLabel}</button>
 	</div>
 </form>

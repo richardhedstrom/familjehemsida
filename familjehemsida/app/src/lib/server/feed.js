@@ -24,7 +24,7 @@ const commentsQ = db.prepare(
 );
 
 const base = `
-	SELECT s.id, s.title, s.place, s.trip_date, s.body, s.cover, s.created_at, s.author_id,
+	SELECT s.id, s.title, s.place, s.trip_date, s.body, s.cover, s.created_at, s.author_id, s.notified_at,
 	       u.name AS author_name, u.color AS author_color, u.avatar_url AS author_avatar,
 	       (SELECT COUNT(*) FROM comments c WHERE c.story_id = s.id) AS comment_count
 	FROM stories s LEFT JOIN users u ON u.id = s.author_id`;

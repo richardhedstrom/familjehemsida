@@ -1,6 +1,6 @@
 <script>
 	// ⋯-meny på ett inlägg: öppna, redigera, ta bort bilden som visas, ta bort inlägget.
-	import { Ellipsis, ExternalLink, Pencil, ImageMinus, Trash2 } from '@lucide/svelte';
+	import { Ellipsis, ExternalLink, Pencil, ImageMinus, Trash2, BellRing } from '@lucide/svelte';
 	import { page } from '$app/state';
 	import { isResident } from '$lib/roles.js';
 	let { post = $bindable(), index = 0, ondeleted = null, light = false } = $props();
@@ -40,6 +40,17 @@
 		open = false;
 	}
 
+	async function announce() {
+		if (!confirm(`Meddela alla om "${post.title}"? De som följer får en notis och ett mejl. Det går bara att göra en gång.`)) return;
+		busy = true;
+		err = '';
+		const r = await fetch(`/api/story/${post.id}/notify`, { method: 'POST' });
+		busy = false;
+		if (!r.ok) return (err = (await r.json().catch(() => ({}))).message ?? 'Kunde inte meddela');
+		post.notified_at = (await r.json()).notified_at;
+		open = false;
+	}
+
 	async function removePost() {
 		if (!confirm(`Ta bort hela inlägget "${post.title}" med alla bilder, filmer och kommentarer?`)) return;
 		busy = true;
@@ -63,6 +74,9 @@
 				<a href="/berattelser/{post.id}" class="flex items-center gap-2.5 px-3.5 py-2.5 hover:bg-stone-50 dark:hover:bg-white/5" role="menuitem"><ExternalLink size={16} /> Öppna inlägget</a>
 			{/if}
 			{#if canEdit}
+				{#if !post.notified_at}
+					<button disabled={busy} onclick={announce} class="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-left hover:bg-stone-50 dark:hover:bg-white/5" role="menuitem"><BellRing size={16} /> Meddela alla</button>
+				{/if}
 				<a href="/berattelser/{post.id}/redigera" class="flex items-center gap-2.5 px-3.5 py-2.5 hover:bg-stone-50 dark:hover:bg-white/5" role="menuitem"><Pencil size={16} /> Redigera</a>
 				{#if current}
 					<button disabled={busy} onclick={removeImage} class="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-left text-red-700 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-500/10" role="menuitem">

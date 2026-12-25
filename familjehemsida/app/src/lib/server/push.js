@@ -62,12 +62,20 @@ export function notifyNewPost(story, author) {
 	});
 }
 
-export function notifyComment(storyId, commenter, text) {
+export async function notifyComment(storyId, commenter, text) {
 	const s = db.prepare('SELECT s.title, s.author_id, u.notify_comments FROM stories s JOIN users u ON u.id = s.author_id WHERE s.id = ?').get(storyId);
-	if (!s || s.author_id === commenter.id || !s.notify_comments) return;
-	return notify([s.author_id], {
-		title: `${commenter.name.split(' ')[0]} kommenterade ${s.title}`,
-		body: text.slice(0, 140),
-		url: `/berattelser/${storyId}#kommentarer`
-	});
+	if (!s) return;
+	const first = commenter.name.split(' ')[0];
+	const url = `/berattelser/${storyId}#kommentarer`;
+	if (s.author_id !== commenter.id && s.notify_comments)
+		await notify([s.author_id], { title: `${first} kommenterade ${s.title}`, body: text.slice(0, 140), url });
+	// Alla som har kommenterat tidigare får veta att någon svarat
+	const others = db
+		.prepare(
+			`SELECT DISTINCT c.user_id AS id FROM comments c JOIN users u ON u.id = c.user_id
+			 WHERE c.story_id = ? AND c.user_id NOT IN (?, ?) AND u.notify_comments = 1 AND u.status = 'active'`
+		)
+		.all(storyId, commenter.id, s.author_id ?? 0)
+		.map((r) => r.id);
+	if (others.length) await notify(others, { title: `${first} svarade i ${s.title}`, body: text.slice(0, 140), url });
 }

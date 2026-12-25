@@ -5,7 +5,7 @@
 	import PostActions from './PostActions.svelte';
 	import PostMenu from './PostMenu.svelte';
 	import { relative, fmtDate } from '$lib/format.js';
-	let { post = $bindable(), ondeleted = null } = $props();
+	let { post = $bindable(), ondeleted = null, isNew = false } = $props();
 	let index = $state(0);
 	let actions = $state();
 	let expanded = $state(false);
@@ -16,7 +16,7 @@
 	<header class="flex items-center gap-3 px-4 py-3">
 		<Avatar user={author} size={36} />
 		<a href="/berattelser/{post.id}" class="min-w-0 flex-1 leading-tight">
-			<div class="text-sm font-semibold">{post.author_name ?? 'Okänd'}</div>
+			<div class="flex items-center gap-2 text-sm font-semibold">{post.author_name ?? 'Okänd'}{#if isNew}<span class="rounded-full bg-ember-500 px-1.5 py-px text-[10px] font-bold tracking-wide text-white uppercase">Ny</span>{/if}</div>
 			{#if post.place}<div class="flex items-center gap-1 truncate text-xs text-stone-500"><MapPin size={11} />{post.place}</div>{/if}
 		</a>
 		<time class="text-xs text-stone-400" title={fmtDate(post.created_at)}>{post.trip_date ? fmtDate(post.trip_date) : relative(post.created_at)}</time>

@@ -46,6 +46,7 @@
 	{#if error}<p class="text-sm text-red-600">{error}</p>{/if}
 	<form method="POST" action="?/notify" use:enhance={() => async ({ update }) => update({ reset: false })} class="flex flex-col gap-2 border-t border-stone-100 pt-3 dark:border-white/5">
 		<label class="flex items-center gap-2 font-normal"><input type="checkbox" name="posts" checked={prefs.notify_posts} class="size-4" onchange={(e) => e.currentTarget.form.requestSubmit()} /> Nya inlägg</label>
-		<label class="flex items-center gap-2 font-normal"><input type="checkbox" name="comments" checked={prefs.notify_comments} class="size-4" onchange={(e) => e.currentTarget.form.requestSubmit()} /> Kommentarer på mina inlägg</label>
+		<label class="flex items-center gap-2 font-normal"><input type="checkbox" name="comments" checked={prefs.notify_comments} class="size-4" onchange={(e) => e.currentTarget.form.requestSubmit()} /> Kommentarer och svar där jag är med</label>
+		<label class="flex items-center gap-2 font-normal"><input type="checkbox" name="email" checked={prefs.notify_email} class="size-4" onchange={(e) => e.currentTarget.form.requestSubmit()} /> Mejl när något nytt läggs upp</label>
 	</form>
 </div>

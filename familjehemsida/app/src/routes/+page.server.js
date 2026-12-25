@@ -6,6 +6,7 @@ import { events } from '$lib/server/calendar.js';
 import { trips } from '$lib/server/trips.js';
 import { letter } from '$lib/server/weekly.js';
 import { md } from '$lib/server/markdown.js';
+import { newSince } from '$lib/server/notices.js';
 
 const storiesQ = (n) =>
 	db
@@ -21,7 +22,7 @@ export async function load({ locals }) {
 		.prepare("SELECT id, name, color, avatar_url, role FROM users WHERE status = 'active' ORDER BY role = 'gast', role = 'familj', name")
 		.all()
 		.filter((u) => isResident(locals.user) || u.role !== 'gast' || u.id === locals.user.id);
-	const base = { photo: housePhoto(), users, weather: await weather() };
+	const base = { photo: housePhoto(), users, weather: await weather(), news: newSince(locals.user) };
 
 	if (!isResident(locals.user)) {
 		return { ...base, guest: true, stories: storiesQ(6), house: housePhotos().slice(0, 8) };

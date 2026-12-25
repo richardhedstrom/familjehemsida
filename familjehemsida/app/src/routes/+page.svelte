@@ -5,6 +5,7 @@
 	import Avatar from '$lib/components/Avatar.svelte';
 	import Hero from '$lib/components/Hero.svelte';
 	import StoryCard from '$lib/components/StoryCard.svelte';
+	import NewsBar from '$lib/components/NewsBar.svelte';
 	import { dueLabel, greeting } from '$lib/format.js';
 	let { data } = $props();
 	let letterOpen = $state(false);
@@ -33,6 +34,8 @@
 		{#each data.users.slice(0, 10) as u}<Avatar user={u} size={34} />{/each}
 	</div>
 </Hero>
+
+<NewsBar news={data.news} />
 
 {#if data.guest}
 	{#if data.weather}<div class="mb-10"><WeatherCard w={data.weather} /></div>{/if}

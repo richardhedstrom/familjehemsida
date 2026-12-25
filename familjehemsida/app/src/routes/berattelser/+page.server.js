@@ -1,5 +1,7 @@
 import { feed } from '$lib/server/feed.js';
+import { markFeedSeen } from '$lib/server/notices.js';
 
 export function load({ locals }) {
-	return feed(locals.user.id);
+	const since = markFeedSeen(locals.user);
+	return { ...feed(locals.user.id), since };
 }

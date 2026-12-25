@@ -8,7 +8,7 @@ import http from 'node:http';
 const OPTIONS = process.env.OPTIONS_FILE ?? '/data/options.json';
 if (fs.existsSync(OPTIONS)) {
 	const o = JSON.parse(fs.readFileSync(OPTIONS, 'utf8'));
-	const map = { public_url: 'SITE_URL', google_client_id: 'GOOGLE_CLIENT_ID', google_client_secret: 'GOOGLE_CLIENT_SECRET' };
+	const map = { public_url: 'SITE_URL', google_client_id: 'GOOGLE_CLIENT_ID', google_client_secret: 'GOOGLE_CLIENT_SECRET', gmail_address: 'GMAIL_ADDRESS', gmail_app_password: 'GMAIL_APP_PASSWORD' };
 	for (const [k, env] of Object.entries(map)) if (o[k]) process.env[env] = String(o[k]).trim();
 	if (o.reset_admin_password) await resetAdmin(String(o.reset_admin_password));
 }

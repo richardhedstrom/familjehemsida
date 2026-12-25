@@ -1,5 +1,5 @@
 name: Familjehemsida
-version: "0.11.0"
+version: "0.12.0"
 slug: familjehemsida
 description: Familjens egen sida – listor, reseberättelser och praktiskt.
 url: https://github.com/richardhedstrom/familjehemsida
@@ -23,8 +23,12 @@ options:
   google_client_id: ""
   google_client_secret: ""
   reset_admin_password: ""
+  gmail_address: ""
+  gmail_app_password: ""
 schema:
   public_url: url
   google_client_id: str?
   google_client_secret: password?
   reset_admin_password: password?
+  gmail_address: email?
+  gmail_app_password: password?

@@ -1,5 +1,12 @@
 # Ändringar
 
+## 0.12.0
+- Dagens bild: en bild och en rad, klart på en halv minut (knapp på startsidan och i Berättelser).
+- "Meddela alla" är en ruta på inlägget, tom från början. Då får alla som följer en notis och ett mejl med bilden. Går att göra i efterhand från ⋯, en gång per inlägg.
+- Mejlutskick via Gmail (nya inställningar gmail_address och gmail_app_password). Till familj och vänner bara när admin slår på det; annars bara till boende. Testmejl under Familjen.
+- Personlig länk för familj och gäster: in med ett tryck, utan lösenord. Gäller 180 dagar och kan återkallas.
+- "Nytt sedan sist" på startsidan och Ny-märke i flödet. Notis när någon svarar där du har kommenterat.
+
 ## 0.11.0
 - Ny roll **Familj** för barnen. De syns under "Vi i huset" tillsammans med er, men ser inte kalendrar, resplan, Hemma, listor eller veckobrev.
 - Vänner ser bara huset och sig själva, och ingen lista över andra som har tillgång. Den som kommenterar eller reagerar syns fortfarande med namn.
