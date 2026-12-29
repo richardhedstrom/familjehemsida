@@ -9,6 +9,7 @@ import { env } from '$env/dynamic/private';
 import { db, getSetting, UPLOAD_DIR } from './db.js';
 import { tokenForMail } from './links.js';
 import { isResident } from '../roles.js';
+import { canSeeStoryUser } from './albums.js';
 
 export const mailConfigured = () => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(env.GMAIL_ADDRESS ?? '') && !!env.GMAIL_APP_PASSWORD;
 export const mailOthers = () => getSetting('mail_others', '0') === '1';
@@ -81,11 +82,12 @@ async function send(to, subject, html, text, jpeg) {
 }
 
 /** Mottagare av nyhetsmejl. Utan huvudbrytaren: bara boende (provläge). */
-export function recipients(excludeId) {
+export function recipients(excludeId, storyId = null) {
 	const rows = db
 		.prepare("SELECT id, name, email, role FROM users WHERE status = 'active' AND notify_email = 1 AND email IS NOT NULL AND email != '' AND id != ?")
 		.all(excludeId ?? 0);
-	return mailOthers() ? rows : rows.filter(isResident);
+	const sees = storyId ? canSeeStoryUser(storyId) : () => true;
+	return (mailOthers() ? rows : rows.filter(isResident)).filter(sees);
 }
 
 /** Mejlar ett nytt inlägg. Körs i bakgrunden; fel loggas. */
@@ -96,7 +98,7 @@ export async function mailStory(story, author) {
 	const body = (story.text ?? '').replace(/!\[[^\]]*\]\([^)]*\)/g, '').trim();
 	const short = body.length > 300 ? body.slice(0, 300).replace(/\s\S*$/, '') + '…' : body;
 	let sent = 0;
-	for (const r of recipients(author.id)) {
+	for (const r of recipients(author.id, story.id)) {
 		const href = linkFor(r, `/berattelser/${story.id}`);
 		const heading = story.title;
 		const html = layout({

@@ -5,9 +5,10 @@ import { canEdit } from '$lib/server/stories.js';
 import { isResident } from '$lib/roles.js';
 import { notifyComment } from '$lib/server/push.js';
 import { int, str } from '$lib/server/util.js';
+import { canSeeStory } from '$lib/server/albums.js';
 
 export function load({ params, locals }) {
-	const p = post(locals.user.id, Number(params.id));
+	const p = post(locals.user, Number(params.id));
 	if (!p) error(404, 'Inlägget finns inte');
 	return { post: p };
 }
@@ -16,6 +17,7 @@ export const actions = {
 	comment: async ({ request, params, locals }) => {
 		const body = str(await request.formData(), 'body', { required: true, max: 2000 });
 		if (!body) return fail(400);
+		if (!canSeeStory(locals.user, Number(params.id))) error(404, 'Inlägget finns inte');
 		db.prepare('INSERT INTO comments (story_id, user_id, body) VALUES (?, ?, ?)').run(params.id, locals.user.id, body);
 		notifyComment(Number(params.id), locals.user, body)?.catch(() => {});
 	},

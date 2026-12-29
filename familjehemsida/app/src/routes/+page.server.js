@@ -7,12 +7,13 @@ import { trips } from '$lib/server/trips.js';
 import { letter } from '$lib/server/weekly.js';
 import { md } from '$lib/server/markdown.js';
 import { newSince } from '$lib/server/notices.js';
+import { visibleSql } from '$lib/server/albums.js';
 
-const storiesQ = (n) =>
+const storiesQ = (n, user) =>
 	db
 		.prepare(
 			`SELECT s.id, s.title, s.place, s.trip_date, s.cover, s.created_at, substr(s.body,1,400) AS excerpt, u.name AS author_name
-			 FROM stories s LEFT JOIN users u ON u.id = s.author_id ORDER BY s.created_at DESC LIMIT ?`
+			 FROM stories s LEFT JOIN users u ON u.id = s.author_id WHERE ${visibleSql(user)} ORDER BY s.created_at DESC LIMIT ?`
 		)
 		.all(n);
 
@@ -25,7 +26,7 @@ export async function load({ locals }) {
 	const base = { photo: housePhoto(), users, weather: await weather(), news: newSince(locals.user) };
 
 	if (!isResident(locals.user)) {
-		return { ...base, guest: true, stories: storiesQ(6), house: housePhotos().slice(0, 8) };
+		return { ...base, guest: true, stories: storiesQ(6, locals.user), house: housePhotos().slice(0, 8) };
 	}
 
 	const mine = db
@@ -54,5 +55,5 @@ export async function load({ locals }) {
 	const home = h.available
 		? { power: h.power, priceNow: h.energy.priceNow, todayKr: h.energy.today?.kr ?? null, netDown: h.network ? h.network.devices.filter((d) => !d.up).map((d) => d.name) : [], persons: h.persons }
 		: null;
-	return { ...base, guest: false, mine, stories: storiesQ(3), pinned, lists, home, upcoming: cal.events.slice(0, 6), trips: tr.slice(0, 2), weekly };
+	return { ...base, guest: false, mine, stories: storiesQ(3, locals.user), pinned, lists, home, upcoming: cal.events.slice(0, 6), trips: tr.slice(0, 2), weekly };
 }

@@ -12,6 +12,7 @@ export function init() {
 
 const PUBLIC = ['/login', '/in', '/setup', '/inbjudan', '/auth', '/hus', '/manifest.webmanifest', '/service-worker.js'];
 const PENDING_OK = ['/vantar', '/logout'];
+// /visa-som måste nås även när man tittar som gäst
 const match = (p, list) => list.some((x) => p === x || p.startsWith(x + '/'));
 
 export async function handle({ event, resolve }) {
@@ -21,7 +22,10 @@ export async function handle({ event, resolve }) {
 		const host = (event.request.headers.get('host') ?? event.url.host).split(':')[0];
 		if (host === `www.${pub.hostname}`) redirect(301, pub.origin + event.url.pathname + event.url.search);
 	}
-	const user = getSessionUser(event.cookies.get(SESSION_COOKIE));
+	let user = getSessionUser(event.cookies.get(SESSION_COOKIE));
+	// "Visa som gäst/familj": boende kan se sidan med en annan rolls ögon. Allt (även spärrar) följer den rollen.
+	const as = event.cookies.get('visa_som');
+	if (user && isResident(user) && (as === 'gast' || as === 'familj')) user = { ...user, role: as, isAdmin: 0, realRole: user.role, previewing: as };
 	event.locals.user = user;
 	const p = event.url.pathname;
 

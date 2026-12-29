@@ -1,5 +1,6 @@
 import { db } from './db.js';
 import { md } from './markdown.js';
+import { visibleSql } from './albums.js';
 
 const imagesQ = db.prepare('SELECT url, width, height, poster FROM story_images WHERE story_id = ? ORDER BY sort, id');
 const reactionsQ = db.prepare('SELECT emoji, COUNT(*) AS n FROM likes WHERE story_id = ? GROUP BY emoji ORDER BY n DESC, MIN(created_at)');
@@ -25,9 +26,10 @@ const commentsQ = db.prepare(
 
 const base = `
 	SELECT s.id, s.title, s.place, s.trip_date, s.body, s.cover, s.created_at, s.author_id, s.notified_at,
+	       s.album_id, al.title AS album_title, al.emoji AS album_emoji, al.visibility AS album_visibility,
 	       u.name AS author_name, u.color AS author_color, u.avatar_url AS author_avatar,
 	       (SELECT COUNT(*) FROM comments c WHERE c.story_id = s.id) AS comment_count
-	FROM stories s LEFT JOIN users u ON u.id = s.author_id`;
+	FROM stories s LEFT JOIN users u ON u.id = s.author_id LEFT JOIN albums al ON al.id = s.album_id`;
 
 function images(s) {
 	const imgs = imagesQ.all(s.id);
@@ -36,10 +38,11 @@ function images(s) {
 
 const stripImages = (body) => (body ?? '').replace(/!\[[^\]]*\]\([^)]*\)\s*/g, '').trim();
 
-export function feed(me, { before = null, limit = 8 } = {}) {
+export function feed(user, { before = null, limit = 8, album = null } = {}) {
+	const me = user.id;
 	const rows = db
-		.prepare(`${base} WHERE (@before IS NULL OR s.id < @before) ORDER BY s.id DESC LIMIT @limit`)
-		.all({ me, before, limit: limit + 1 });
+		.prepare(`${base} WHERE ${visibleSql(user)} AND (@before IS NULL OR s.id < @before) AND (@album IS NULL OR s.album_id = @album) ORDER BY s.id DESC LIMIT @limit`)
+		.all({ before, album, limit: limit + 1 });
 	const more = rows.length > limit;
 	return {
 		more,
@@ -59,8 +62,9 @@ export function feed(me, { before = null, limit = 8 } = {}) {
 	};
 }
 
-export function post(me, id) {
-	const s = db.prepare(`${base} WHERE s.id = @id`).get({ me, id });
+export function post(user, id) {
+	const me = user.id;
+	const s = db.prepare(`${base} WHERE s.id = @id AND ${visibleSql(user)}`).get({ id });
 	if (!s) return null;
 	const imgs = imagesQ.all(s.id);
 	// Äldre berättelser har bilderna i texten; nya har dem i karusellen.

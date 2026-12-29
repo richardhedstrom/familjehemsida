@@ -1,5 +1,10 @@
 # Ändringar
 
+## 0.13.0
+- Album i Berättelser. Alla tidigare inlägg ligger i det löpande albumet "Vad händer på Gundla mosse". Välj album högst upp i flödet och när du lägger upp något.
+- Synlighet per album: alla (även gäster), huset (ni och barnen) eller bara ni som bor här. Spärren gäller också bilder, notiser och mejl.
+- "Se sidan som andra ser den" under Familjen: visa som gäst eller som barnen, och avsluta med knappen högst upp.
+
 ## 0.12.1
 - Rättat: appen startade inte när gmail_address var tom.
 

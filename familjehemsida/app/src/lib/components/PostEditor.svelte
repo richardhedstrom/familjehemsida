@@ -4,7 +4,9 @@
 	import { ImagePlus, Loader2, MapPin, CalendarDays, X, ChevronLeft, ChevronRight, Play, Camera, BellRing } from '@lucide/svelte';
 
 	// quick = Dagens bild: en bild och en rad, dagens datum.
-	let { story = {}, form, submitLabel = 'Publicera', quick = false, action = undefined } = $props();
+	let { story = {}, form, submitLabel = 'Publicera', quick = false, action = undefined, albums = [], albumId = 1 } = $props();
+	let album = $state(albumId);
+	const VIS = { alla: '', huset: ' · huset', boende: ' · bara boende' };
 	let notifyAll = $state(false);
 	const todayStr = new Date().toLocaleDateString('sv-SE');
 
@@ -156,6 +158,18 @@
 			</div>
 		</div>
 	{/if}
+
+	{#if albums.length > 1}
+		<label class="flex flex-col gap-1.5">
+			<span class="text-sm font-semibold">Album</span>
+			<select name="album_id" bind:value={album}>
+				{#each albums as a (a.id)}<option value={a.id}>{a.emoji ?? '📁'} {a.title}{VIS[a.visibility]}</option>{/each}
+			</select>
+		</label>
+	{:else}
+		<input type="hidden" name="album_id" value={album} />
+	{/if}
+	{#if quick}<input type="hidden" name="quick" value="1" />{/if}
 
 	{#if !story.id}
 		<label class="flex cursor-pointer items-start gap-3 rounded-xl border border-stone-200 bg-white px-4 py-3 dark:border-white/10 dark:bg-white/[0.03]">

@@ -283,6 +283,17 @@
 			<button class="btn self-end">Spara</button>
 		</form>
 
+		{#if data.user.role === 'admin' || data.user.role === 'boende'}
+			<section class="card flex flex-col gap-3 p-5">
+				<h2 class="text-lg font-semibold">Se sidan som andra ser den</h2>
+				<p class="text-sm text-stone-500">Bara du ser skillnaden. Avsluta när du vill med knappen högst upp.</p>
+				<div class="flex flex-wrap gap-2">
+					<a href="/visa-som?roll=gast" data-sveltekit-reload class="btn-ghost border border-stone-200 dark:border-white/10">👀 Som gäst</a>
+					<a href="/visa-som?roll=familj" data-sveltekit-reload class="btn-ghost border border-stone-200 dark:border-white/10">👀 Som barnen</a>
+				</div>
+			</section>
+		{/if}
+
 		<NotifySettings prefs={data.prefs} />
 
 		{#if data.mail}

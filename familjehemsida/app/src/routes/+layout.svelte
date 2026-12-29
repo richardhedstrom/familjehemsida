@@ -79,6 +79,13 @@
 			<a href="/familj" aria-label="Familj och konto" class="relative"><Avatar user={data.user} size={34} />{#if data.pending}<span class="absolute -top-0.5 -right-0.5 size-3 rounded-full bg-ember-500 ring-2 ring-white"></span>{/if}</a>
 		</header>
 
+		{#if data.user.previewing}
+			<div class="sticky top-0 z-40 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 bg-ember-500 px-4 py-2 text-sm font-medium text-white shadow">
+				<span>👀 Du ser sidan som {data.user.previewing === 'gast' ? 'en gäst (vän/släkt)' : 'barnen (Familj)'}</span>
+				{#if data.user.previewing === 'gast'}<a href="/visa-som?roll=familj&till={encodeURIComponent(page.url.pathname)}" data-sveltekit-reload class="underline">Visa som barnen</a>{:else}<a href="/visa-som?roll=gast&till={encodeURIComponent(page.url.pathname)}" data-sveltekit-reload class="underline">Visa som gäst</a>{/if}
+				<a href="/visa-som?roll=av&till={encodeURIComponent(page.url.pathname)}" data-sveltekit-reload class="rounded-full bg-white px-3 py-0.5 text-ember-600">Avsluta</a>
+			</div>
+		{/if}
 		<main class="mx-auto max-w-5xl px-4 pt-6 pb-32 sm:px-6 lg:px-10 lg:pt-10 lg:pb-16">
 			{@render children()}
 		</main>

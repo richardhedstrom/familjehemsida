@@ -3,13 +3,15 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { Readable } from 'node:stream';
 import { UPLOAD_DIR } from '$lib/server/db.js';
+import { canSeeMedia } from '$lib/server/albums.js';
 
 const TYPES = { webp: 'image/webp', mp4: 'video/mp4', mov: 'video/quicktime', webm: 'video/webm' };
 const CACHE = 'private, max-age=31536000, immutable';
 
-export function GET({ params, request }) {
+export function GET({ params, request, locals }) {
 	const m = /^[a-f0-9]{24}(?:_t)?\.(webp|mp4|mov|webm)$/.exec(params.file);
 	if (!m) error(404);
+	if (!canSeeMedia(locals.user, params.file)) error(404);
 	const p = path.join(UPLOAD_DIR, params.file);
 	if (!fs.existsSync(p)) error(404);
 	const type = TYPES[m[1]];

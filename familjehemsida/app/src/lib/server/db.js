@@ -218,6 +218,22 @@ const migrations = [
 	ALTER TABLE stories ADD COLUMN notified_at INTEGER;
 	UPDATE users SET seen_feed_at = unixepoch(), seen_prev_at = unixepoch();
 	UPDATE stories SET notified_at = created_at;
+	`,
+	// Album och synlighet
+	`
+	CREATE TABLE albums (
+		id INTEGER PRIMARY KEY,
+		title TEXT NOT NULL,
+		emoji TEXT,
+		description TEXT,
+		visibility TEXT NOT NULL DEFAULT 'alla',
+		sort INTEGER NOT NULL DEFAULT 0,
+		created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+		created_at INTEGER NOT NULL DEFAULT (unixepoch())
+	);
+	INSERT INTO albums (id, title, emoji, description, visibility, sort) VALUES (1, 'Vad händer på Gundla mosse', '🌿', 'Vardag, huset och allt däremellan.', 'alla', 0);
+	ALTER TABLE stories ADD COLUMN album_id INTEGER NOT NULL DEFAULT 1;
+	CREATE INDEX stories_album ON stories(album_id, id);
 	`
 ];
 
