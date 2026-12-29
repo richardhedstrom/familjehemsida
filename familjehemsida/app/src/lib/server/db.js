@@ -234,6 +234,11 @@ const migrations = [
 	INSERT INTO albums (id, title, emoji, description, visibility, sort) VALUES (1, 'Vad händer på Gundla mosse', '🌿', 'Vardag, huset och allt däremellan.', 'alla', 0);
 	ALTER TABLE stories ADD COLUMN album_id INTEGER NOT NULL DEFAULT 1;
 	CREATE INDEX stories_album ON stories(album_id, id);
+	`,
+	// Utkorgen i telefonen skickar samma inlägg igen om svaret inte kom fram: client_id gör det idempotent
+	`
+	ALTER TABLE stories ADD COLUMN client_id TEXT;
+	CREATE UNIQUE INDEX stories_client ON stories(client_id) WHERE client_id IS NOT NULL;
 	`
 ];
 

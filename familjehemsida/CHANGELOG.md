@@ -1,5 +1,9 @@
 # Ändringar
 
+## 0.14.0
+- Uppladdning som klarar dåligt nät: stora bilder krymps i telefonen först, och det som inte kommer fram sparas i telefonen och skickas av sig självt när nätet är bättre (även om appen stängts emellan).
+- En ruta överst visar när något väntar på att skickas, med knappen "Försök nu".
+
 ## 0.13.0
 - Album i Berättelser. Alla tidigare inlägg ligger i det löpande albumet "Vad händer på Gundla mosse". Välj album högst upp i flödet och när du lägger upp något.
 - Synlighet per album: alla (även gäster), huset (ni och barnen) eller bara ni som bor här. Spärren gäller också bilder, notiser och mejl.

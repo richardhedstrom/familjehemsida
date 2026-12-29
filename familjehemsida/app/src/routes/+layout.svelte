@@ -6,8 +6,11 @@
 	import { isResident } from '$lib/roles.js';
 	import { onMount } from 'svelte';
 	import { setupAutoRefresh } from '$lib/autorefresh.js';
+	import { startOutbox } from '$lib/outbox.svelte.js';
+	import OutboxBar from '$lib/components/OutboxBar.svelte';
 
 	onMount(() => setupAutoRefresh(() => page.url.pathname));
+	onMount(() => startOutbox());
 
 	let { data, children } = $props();
 
@@ -87,6 +90,7 @@
 			</div>
 		{/if}
 		<main class="mx-auto max-w-5xl px-4 pt-6 pb-32 sm:px-6 lg:px-10 lg:pt-10 lg:pb-16">
+			<OutboxBar />
 			{@render children()}
 		</main>
 
