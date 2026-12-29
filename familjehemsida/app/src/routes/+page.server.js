@@ -8,6 +8,7 @@ import { letter } from '$lib/server/weekly.js';
 import { md } from '$lib/server/markdown.js';
 import { newSince } from '$lib/server/notices.js';
 import { visibleSql } from '$lib/server/albums.js';
+import { refreshTrips, tripAlbums, status } from '$lib/server/triplive.js';
 
 const storiesQ = (n, user) =>
 	db
@@ -23,7 +24,13 @@ export async function load({ locals }) {
 		.prepare("SELECT id, name, color, avatar_url, role FROM users WHERE status = 'active' ORDER BY role = 'gast', role = 'familj', name")
 		.all()
 		.filter((u) => isResident(locals.user) || u.role !== 'gast' || u.id === locals.user.id);
-	const base = { photo: housePhoto(), users, weather: await weather(), news: newSince(locals.user) };
+	await refreshTrips().catch(() => {});
+	const houseUser = isHouse(locals.user);
+	const live = tripAlbums(locals.user)
+		.map((a) => ({ id: a.id, title: a.title, emoji: a.emoji ?? a.trip.emoji, st: status(a.trip) }))
+		.filter((a) => a.st.phase === 'pagar' || (houseUser && a.st.phase === 'fore' && a.st.daysLeft <= 30))
+		.map((a) => ({ id: a.id, title: a.title, emoji: a.emoji, line: a.st.phase === 'pagar' ? `Dag ${a.st.day}${houseUser ? ` av ${a.st.total}` : ''}${a.st.now ? ` · ${a.st.now}` : ''}` : a.st.daysLeft === 1 ? 'Avresa i morgon' : `Avresa om ${a.st.daysLeft} dagar` }));
+	const base = { photo: housePhoto(), users, weather: await weather(), news: newSince(locals.user), live };
 
 	if (!isResident(locals.user)) {
 		return { ...base, guest: true, stories: storiesQ(6, locals.user), house: housePhotos().slice(0, 8) };

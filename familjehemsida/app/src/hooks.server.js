@@ -3,11 +3,13 @@ import { getSessionUser, SESSION_COOKIE, touchUser, userCount } from '$lib/serve
 import { residentOnly, isResident } from '$lib/roles.js';
 import { startEnergyTracking } from '$lib/server/energy.js';
 import { startWeekly } from '$lib/server/weekly.js';
+import { startDigest } from '$lib/server/digest.js';
 import { env } from '$env/dynamic/private';
 
 export function init() {
 	startEnergyTracking();
 	startWeekly();
+	startDigest();
 }
 
 const PUBLIC = ['/login', '/in', '/setup', '/inbjudan', '/auth', '/hus', '/manifest.webmanifest', '/service-worker.js'];

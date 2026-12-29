@@ -21,6 +21,16 @@
 			<input name="title" value={a.title} required maxlength="80" placeholder="Namn, t.ex. Thailand 2027" class="min-w-0 flex-1 text-lg" />
 		</div>
 		<textarea name="description" rows="2" maxlength="300" placeholder="Kort beskrivning (valfritt)">{a.description ?? ''}</textarea>
+		<label class="flex flex-col gap-1.5">
+			<span class="text-sm font-semibold">Är albumet en resa?</span>
+			<select name="trip">
+				<option value="" selected={!a.trip_uid}>Koppla automatiskt om en resa har samma namn</option>
+				{#each data.tripList as t}<option value={t.id} selected={a.trip_uid === t.id}>{t.emoji} {t.name}</option>{/each}
+				{#if a.trip_uid && a.trip_uid !== '-' && !data.tripList.some((t) => t.id === a.trip_uid)}<option value={a.trip_uid} selected>{a.tripName ?? 'Tidigare resa'}</option>{/if}
+				<option value="-" selected={a.trip_uid === '-'}>Nej, ingen resa</option>
+			</select>
+			<span class="text-xs text-stone-500">En resa får sidan Resan live med rutt, var ni är just nu och gissningar.</span>
+		</label>
 		<fieldset class="flex flex-col gap-2">
 			<legend class="mb-2 text-sm font-semibold">Vem får se albumet?</legend>
 			{#each Object.entries(data.visibility) as [k, label]}

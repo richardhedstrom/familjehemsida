@@ -35,6 +35,13 @@
 	</div>
 </Hero>
 
+{#each data.live ?? [] as t (t.id)}
+	<a href="/resa/{t.id}" class="mb-4 flex items-center gap-3 rounded-2xl bg-moss-700 px-4 py-3.5 text-white shadow-sm transition hover:bg-moss-800">
+		<span class="text-2xl">{t.emoji ?? '✈️'}</span>
+		<span class="flex-1"><span class="block font-semibold">Resan live · {t.title}</span><span class="text-sm text-white/80">{t.line}</span></span>
+		<span aria-hidden="true" class="text-xl">›</span>
+	</a>
+{/each}
 <NewsBar news={data.news} />
 
 {#if data.guest}

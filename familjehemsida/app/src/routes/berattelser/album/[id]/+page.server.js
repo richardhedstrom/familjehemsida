@@ -3,18 +3,21 @@ import { db } from '$lib/server/db.js';
 import { DEFAULT_ALBUM, VISIBILITY } from '$lib/server/albums.js';
 import { isResident } from '$lib/roles.js';
 import { str } from '$lib/server/util.js';
+import { trips } from '$lib/server/trips.js';
+import { refreshTrips } from '$lib/server/triplive.js';
 
 function guard(locals) {
 	if (!isResident(locals.user)) error(403, 'Bara ni som bor här kan ändra album');
 }
 
-export function load({ params, locals }) {
+export async function load({ params, locals }) {
 	guard(locals);
-	if (params.id === 'ny') return { album: { id: null, title: '', emoji: '', description: '', visibility: 'alla' }, visibility: VISIBILITY, count: 0 };
+	const tripList = (await trips().catch(() => [])).map((t) => ({ id: t.id, name: t.name, emoji: t.emoji }));
+	if (params.id === 'ny') return { album: { id: null, title: '', emoji: '', description: '', visibility: 'alla', trip_uid: null }, visibility: VISIBILITY, count: 0, tripList };
 	const album = db.prepare('SELECT * FROM albums WHERE id = ?').get(Number(params.id));
 	if (!album) error(404, 'Albumet finns inte');
 	const count = db.prepare('SELECT COUNT(*) n FROM stories WHERE album_id = ?').get(album.id).n;
-	return { album, visibility: VISIBILITY, count, isDefault: album.id === DEFAULT_ALBUM };
+	return { album: { ...album, trip_cache: undefined, tripName: album.trip_cache ? JSON.parse(album.trip_cache).name : null }, visibility: VISIBILITY, count, isDefault: album.id === DEFAULT_ALBUM, tripList };
 }
 
 export const actions = {
@@ -27,12 +30,16 @@ export const actions = {
 		const description = str(f, 'description', { max: 300 }) || null;
 		const v = String(f.get('visibility'));
 		const visibility = v in VISIBILITY ? v : 'alla';
+		const tu = String(f.get('trip') ?? '');
+		const trip_uid = tu === '' ? null : tu === '-' ? '-' : tu.slice(0, 64);
 		let id = Number(params.id);
 		if (params.id === 'ny') {
-			id = Number(db.prepare('INSERT INTO albums (title, emoji, description, visibility, created_by) VALUES (?, ?, ?, ?, ?)').run(title, emoji, description, visibility, locals.user.id).lastInsertRowid);
+			id = Number(db.prepare('INSERT INTO albums (title, emoji, description, visibility, created_by, trip_uid) VALUES (?, ?, ?, ?, ?, ?)').run(title, emoji, description, visibility, locals.user.id, trip_uid).lastInsertRowid);
 		} else {
-			db.prepare('UPDATE albums SET title = ?, emoji = ?, description = ?, visibility = ? WHERE id = ?').run(title, emoji, description, visibility, id);
+			db.prepare('UPDATE albums SET title = ?, emoji = ?, description = ?, visibility = ?, trip_uid = ? WHERE id = ?').run(title, emoji, description, visibility, trip_uid, id);
 		}
+		if (trip_uid === '-' || trip_uid === null) db.prepare('UPDATE albums SET trip_cache = NULL WHERE id = ?').run(id);
+		await refreshTrips().catch(() => {});
 		redirect(303, `/berattelser?album=${id}`);
 	},
 	delete: async ({ params, locals }) => {

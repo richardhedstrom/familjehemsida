@@ -1,5 +1,11 @@
 # Ändringar
 
+## 0.15.0
+- Resan live: ett album som är en resa får en egen sida med dag, var ni är nu, rutten med bilderna från varje stopp och de senaste inläggen. Kopplas automatiskt till resan i HA med samma namn, eller väljs under Ändra album.
+- Gissa och rösta på resan. Resultatet syns när man har svarat, och den som frågade avslöjar rätt svar.
+- Följ resan: ett mejl kl. 20 med dagens bilder, högst ett om dagen.
+- Gäster ser inte var ni bor eller datum framåt.
+
 ## 0.14.0
 - Uppladdning som klarar dåligt nät: stora bilder krymps i telefonen först, och det som inte kommer fram sparas i telefonen och skickas av sig självt när nätet är bättre (även om appen stängts emellan).
 - En ruta överst visar när något väntar på att skickas, med knappen "Försök nu".

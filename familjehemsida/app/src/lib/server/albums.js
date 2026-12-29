@@ -22,7 +22,7 @@ export const visibleSql = (user, alias = 's') => `${alias}.album_id IN (SELECT i
 export function albums(user) {
 	return db
 		.prepare(
-			`SELECT a.id, a.title, a.emoji, a.description, a.visibility,
+			`SELECT a.id, a.title, a.emoji, a.description, a.visibility, a.trip_cache IS NOT NULL AS isTrip,
 			        (SELECT COUNT(*) FROM stories s WHERE s.album_id = a.id) AS count,
 			        (SELECT s.cover FROM stories s WHERE s.album_id = a.id AND s.cover IS NOT NULL ORDER BY s.id DESC LIMIT 1) AS cover,
 			        (SELECT MAX(s.created_at) FROM stories s WHERE s.album_id = a.id) AS latest

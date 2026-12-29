@@ -239,6 +239,33 @@ const migrations = [
 	`
 	ALTER TABLE stories ADD COLUMN client_id TEXT;
 	CREATE UNIQUE INDEX stories_client ON stories(client_id) WHERE client_id IS NOT NULL;
+	`,
+	// Resan live: album kopplat till en resa i HA, gissningar och "följ resan"
+	`
+	ALTER TABLE albums ADD COLUMN trip_uid TEXT;
+	ALTER TABLE albums ADD COLUMN trip_cache TEXT;
+	CREATE TABLE polls (
+		id INTEGER PRIMARY KEY,
+		album_id INTEGER NOT NULL REFERENCES albums(id) ON DELETE CASCADE,
+		question TEXT NOT NULL,
+		options TEXT NOT NULL,
+		answer INTEGER,
+		created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+		created_at INTEGER NOT NULL DEFAULT (unixepoch())
+	);
+	CREATE TABLE poll_votes (
+		poll_id INTEGER NOT NULL REFERENCES polls(id) ON DELETE CASCADE,
+		user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+		choice INTEGER NOT NULL,
+		created_at INTEGER NOT NULL DEFAULT (unixepoch()),
+		PRIMARY KEY (poll_id, user_id)
+	);
+	CREATE TABLE album_follows (
+		album_id INTEGER NOT NULL REFERENCES albums(id) ON DELETE CASCADE,
+		user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+		last_mailed_at INTEGER NOT NULL DEFAULT (unixepoch()),
+		PRIMARY KEY (album_id, user_id)
+	);
 	`
 ];
 

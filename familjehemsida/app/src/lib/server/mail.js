@@ -142,3 +142,35 @@ export async function mailTest(user) {
 		jpeg
 	);
 }
+
+/** Kvällsmejl till den som följer en resa: dagens bilder i albumet. */
+export async function mailDigest(user, album, posts) {
+	if (!mailConfigured() || !user.email || !posts.length) return false;
+	if (!mailOthers() && !isResident(user)) return false;
+	const pics = [];
+	for (const p of posts.filter((p) => p.cover).slice(0, 6)) {
+		const jpeg = await coverJpeg(p.cover).catch(() => null);
+		if (jpeg) pics.push({ p, jpeg, cid: `bild${pics.length}` });
+	}
+	const href = linkFor(user, `/resa/${album.id}`);
+	const grid = pics
+		.map(({ p, cid }) => `<a href="${esc(linkFor(user, `/berattelser/${p.id}`))}" style="display:block;margin:0 0 12px"><img src="cid:${cid}" alt="" style="display:block;width:100%;height:auto;border-radius:12px"><span style="display:block;margin-top:6px;font-family:Arial,sans-serif;font-size:14px;color:#2b2a26">${esc(p.title)}</span></a>`)
+		.join('');
+	const html = `<!doctype html><html><body style="margin:0;background:#f5f1ea;font-family:Georgia,serif;color:#2b2a26">
+<div style="max-width:560px;margin:0 auto;padding:24px 16px">
+<p style="margin:0 0 6px;font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:#5b6b4f">Gundla mosse · ${esc(album.title)}</p>
+<h1 style="margin:0 0 16px;font-size:24px">${esc(posts.length === 1 ? 'Nytt från resan i dag' : `${posts.length} nya inlägg från resan i dag`)}</h1>
+${grid}
+<a href="${esc(href)}" style="display:inline-block;background:#4f6a43;color:#fff;text-decoration:none;font-family:Arial,sans-serif;font-size:15px;padding:11px 20px;border-radius:999px">Följ resan live</a>
+<p style="margin:16px 4px 0;font-family:Arial,sans-serif;font-size:12px;line-height:1.5;color:#8a857b">${isResident(user) ? '' : FOOTER_LINK}Du får det här för att du följer resan. Sluta följa under Följ på resans sida.</p>
+</div></body></html>`;
+	await tx().sendMail({
+		from: { name: 'Gundla mosse', address: env.GMAIL_ADDRESS },
+		to: user.email,
+		subject: `${album.emoji ?? '✈️'} ${album.title}: nytt från i dag`,
+		html,
+		text: `Nytt från ${album.title} i dag: ${posts.map((p) => p.title).join(', ')}\n\n${href}`,
+		attachments: pics.map(({ jpeg, cid }) => ({ filename: `${cid}.jpg`, content: jpeg, cid }))
+	});
+	return true;
+}
