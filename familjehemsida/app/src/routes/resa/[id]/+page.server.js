@@ -3,7 +3,8 @@ import { db } from '$lib/server/db.js';
 import { album } from '$lib/server/albums.js';
 import { live, refreshTrips } from '$lib/server/triplive.js';
 import { polls, createPoll, vote, reveal, pollAlbum } from '$lib/server/polls.js';
-import { isHouse } from '$lib/roles.js';
+import { isHouse, isResident } from '$lib/roles.js';
+import { tripLists } from '$lib/server/packing.js';
 import { int, str } from '$lib/server/util.js';
 
 function guard(user, id) {
@@ -18,7 +19,9 @@ export async function load({ params, locals }) {
 	if (!l) error(404, 'Det här albumet är inte kopplat till någon resa');
 	const follows = !!db.prepare('SELECT 1 FROM album_follows WHERE album_id = ? AND user_id = ?').get(id, locals.user.id);
 	const hasEmail = !!db.prepare("SELECT 1 FROM users WHERE id = ? AND email IS NOT NULL AND email != ''").get(locals.user.id);
-	return { ...l, polls: polls(locals.user, id), follows, hasEmail, canAsk: isHouse(locals.user) };
+	const uid = db.prepare('SELECT trip_uid FROM albums WHERE id = ?').get(id)?.trip_uid;
+	const packLists = isResident(locals.user) && uid ? tripLists(uid) : [];
+	return { ...l, polls: polls(locals.user, id), follows, hasEmail, canAsk: isHouse(locals.user), packLists };
 }
 
 export const actions = {

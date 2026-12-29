@@ -43,6 +43,14 @@
 		<a href="/berattelser/dagens?album={data.album.id}" class="btn ml-auto min-h-11 px-3"><Camera size={17} /> Bild</a>
 	</nav>
 
+	{#if data.packLists?.length && st.phase === 'fore'}
+		<div class="mb-4 flex flex-wrap gap-2">
+			{#each data.packLists as l}
+				<a href="/listor/{l.id}" class="inline-flex items-center gap-2 rounded-full bg-sand-100 px-3 py-1.5 text-sm font-medium dark:bg-white/5">{l.emoji} {l.title.split(' · ')[0]} <span class="text-stone-500 tabular-nums">{l.done}/{l.total}</span></a>
+			{/each}
+		</div>
+	{/if}
+
 	{#if tab === 'idag'}
 		<section class="flex flex-col gap-4 pb-6">
 			{#if data.today.length}

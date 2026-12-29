@@ -1,5 +1,9 @@
 # Ändringar
 
+## 0.16.0
+- Packlista och "Innan vi åker": mallar under Listor som kopieras till en resa med ett tryck under Resor. Sakerna i "Innan vi åker" får datum räknat från avresan och dyker upp på startsidan när det närmar sig.
+- Packlistan är sorterad i kategorier och hämtas en gång från HA-listan "Packmall". Bara ni som bor här ser listorna.
+
 ## 0.15.0
 - Resan live: ett album som är en resa får en egen sida med dag, var ni är nu, rutten med bilderna från varje stopp och de senaste inläggen. Kopplas automatiskt till resan i HA med samma namn, eller väljs under Ändra album.
 - Gissa och rösta på resan. Resultatet syns när man har svarat, och den som frågade avslöjar rätt svar.

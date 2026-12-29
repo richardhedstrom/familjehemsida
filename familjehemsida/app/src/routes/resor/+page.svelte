@@ -1,5 +1,6 @@
 <script>
-	import { Plane, BedDouble, MapPin, Info, Luggage, CircleDashed } from '@lucide/svelte';
+	import { enhance } from '$app/forms';
+	import { Plane, BedDouble, MapPin, Info, Luggage, CircleDashed, ChevronRight, ListChecks } from '@lucide/svelte';
 	import { countdown, fmtDay, fmtRange, nights, daysUntil } from '$lib/trips.js';
 	let { data } = $props();
 	const icon = (t) => (t === 'flight' ? Plane : t === 'stay' ? BedDouble : MapPin);
@@ -58,6 +59,27 @@
 						<div class="mb-1 font-medium">Inte klart ännu</div>
 						{#each t.open as o}<div class="flex items-start gap-2"><CircleDashed size={14} class="mt-0.5 shrink-0" />{o}</div>{/each}
 					</div>
+				{/if}
+				{#if t.lists.length}
+					<div class="grid gap-2 px-5 pb-4 sm:grid-cols-2">
+						{#each t.lists as l}
+							{@const pct = l.total ? Math.round((l.done / l.total) * 100) : 0}
+							<a href="/listor/{l.id}" class="flex items-center gap-3 rounded-xl bg-stone-50 px-3 py-2.5 transition hover:bg-stone-100 dark:bg-white/5">
+								<span class="text-xl">{l.emoji}</span>
+								<div class="min-w-0 flex-1">
+									<div class="truncate text-sm font-medium">{l.title.split(' · ')[0]}</div>
+									<div class="mt-1 h-1 overflow-hidden rounded-full bg-stone-200 dark:bg-white/10"><div class="h-full rounded-full bg-moss-500" style="width:{pct}%"></div></div>
+								</div>
+								<span class="text-xs text-stone-500 tabular-nums">{l.done}/{l.total}</span>
+								<ChevronRight size={16} class="text-stone-300" />
+							</a>
+						{/each}
+					</div>
+				{:else if data.hasTemplates && t.start && daysUntil(t.start) > 0}
+					<form method="POST" action="?/lists" use:enhance class="px-5 pb-4">
+						<input type="hidden" name="uid" value={t.id} />
+						<button class="btn w-full"><ListChecks size={17} /> Skapa packlista och "innan vi åker"</button>
+					</form>
 				{/if}
 				{#if t.text}<p class="px-5 py-4 text-sm whitespace-pre-line text-stone-600">{t.text}</p>{/if}
 				{#if t.notes.length}

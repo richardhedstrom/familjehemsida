@@ -1,7 +1,7 @@
 import { error, fail, redirect } from '@sveltejs/kit';
 import { db } from '$lib/server/db.js';
 import { int, str } from '$lib/server/util.js';
-import { SECTIONS } from '$lib/sections.js';
+import { sectionsFor } from '$lib/sections.js';
 
 export function load({ params }) {
 	const list = db.prepare('SELECT * FROM lists WHERE id = ?').get(params.id);
@@ -16,7 +16,13 @@ export function load({ params }) {
 	return { list, items, users };
 }
 
-const section = (v) => (SECTIONS.includes(v) ? v : null);
+const kindOf = (id) => db.prepare('SELECT kind, template FROM lists WHERE id = ?').get(id) ?? {};
+const section = (id, v) => (sectionsFor(kindOf(id).kind)?.includes(v) ? v : null);
+const offset = (v) => {
+	if (v == null || v === '') return null;
+	const n = Number(v);
+	return Number.isInteger(n) && Math.abs(n) <= 365 ? -n : null; // formuläret anger "dagar före"
+};
 const date = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(v ?? '') ? v : null);
 const userId = (v) => {
 	const n = int(v);
@@ -28,13 +34,14 @@ export const actions = {
 		const f = await request.formData();
 		const text = str(f, 'text', { required: true, max: 500 });
 		if (!text) return fail(400);
-		db.prepare('INSERT INTO items (list_id, text, assigned_to, due_date, created_by, section) VALUES (?, ?, ?, ?, ?, ?)').run(
+		db.prepare('INSERT INTO items (list_id, text, assigned_to, due_date, created_by, section, due_offset) VALUES (?, ?, ?, ?, ?, ?, ?)').run(
 			params.id,
 			text,
 			userId(f.get('assigned_to')),
 			date(f.get('due_date')),
 			locals.user.id,
-			section(f.get('section'))
+			section(params.id, f.get('section')),
+			offset(f.get('days_before'))
 		);
 	},
 	toggle: async ({ request, params, locals }) => {
@@ -50,11 +57,12 @@ export const actions = {
 		const f = await request.formData();
 		const text = str(f, 'text', { required: true, max: 500 });
 		if (!text) return fail(400);
-		db.prepare('UPDATE items SET text = ?, assigned_to = ?, due_date = ?, section = COALESCE(?, section) WHERE id = ? AND list_id = ?').run(
+		db.prepare('UPDATE items SET text = ?, assigned_to = ?, due_date = ?, section = COALESCE(?, section), due_offset = ? WHERE id = ? AND list_id = ?').run(
 			text,
 			userId(f.get('assigned_to')),
 			date(f.get('due_date')),
-			section(f.get('section')),
+			section(params.id, f.get('section')),
+			offset(f.get('days_before')),
 			int(f.get('id')),
 			params.id
 		);
@@ -72,7 +80,8 @@ export const actions = {
 		if (title) db.prepare('UPDATE lists SET title = ? WHERE id = ?').run(title, params.id);
 	},
 	setKind: async ({ params, request }) => {
-		const k = (await request.formData()).get('kind') === 'shopping' ? 'shopping' : 'todo';
+		const v = (await request.formData()).get('kind');
+		const k = ['shopping', 'pack'].includes(v) ? v : 'todo';
 		db.prepare('UPDATE lists SET kind = ? WHERE id = ?').run(k, params.id);
 	},
 	deleteList: async ({ params }) => {

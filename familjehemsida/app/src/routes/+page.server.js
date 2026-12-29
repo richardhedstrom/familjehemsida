@@ -39,7 +39,7 @@ export async function load({ locals }) {
 	const mine = db
 		.prepare(
 			`SELECT i.*, l.title AS list_title, l.emoji FROM items i JOIN lists l ON l.id = i.list_id
-			 WHERE i.done = 0 AND (i.assigned_to = ? OR (i.due_date IS NOT NULL AND i.due_date <= date('now', '+7 days')))
+			 WHERE l.template = 0 AND i.done = 0 AND (i.assigned_to = ? OR (i.due_date IS NOT NULL AND i.due_date <= date('now', '+7 days')))
 			 ORDER BY i.due_date IS NULL, i.due_date, i.created_at LIMIT 12`
 		)
 		.all(locals.user.id);
@@ -47,7 +47,7 @@ export async function load({ locals }) {
 	const lists = db
 		.prepare(
 			`SELECT l.id, l.title, l.emoji, COUNT(i.id) - COALESCE(SUM(i.done),0) AS open
-			 FROM lists l LEFT JOIN items i ON i.list_id = l.id GROUP BY l.id ORDER BY open DESC LIMIT 6`
+			 FROM lists l LEFT JOIN items i ON i.list_id = l.id WHERE l.template = 0 GROUP BY l.id ORDER BY open DESC LIMIT 6`
 		)
 		.all();
 	const from = new Date();

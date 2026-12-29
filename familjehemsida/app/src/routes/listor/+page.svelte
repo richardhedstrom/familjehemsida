@@ -30,7 +30,9 @@
 		<div class="inline-flex self-start rounded-xl bg-stone-100 p-1 dark:bg-white/5">
 			<button type="button" onclick={() => (kind = 'todo')} class="rounded-lg px-3 py-1.5 text-sm font-medium transition {kind === 'todo' ? 'bg-white shadow-sm dark:bg-white/10' : 'text-stone-500'}">Att göra</button>
 			<button type="button" onclick={() => { kind = 'shopping'; if (emoji === '📝') emoji = '🛒'; }} class="rounded-lg px-3 py-1.5 text-sm font-medium transition {kind === 'shopping' ? 'bg-white shadow-sm dark:bg-white/10' : 'text-stone-500'}">Inköpslista</button>
+			<button type="button" onclick={() => { kind = 'pack'; if (emoji === '📝') emoji = '🧳'; }} class="rounded-lg px-3 py-1.5 text-sm font-medium transition {kind === 'pack' ? 'bg-white shadow-sm dark:bg-white/10' : 'text-stone-500'}">Packlista</button>
 		</div>
+		<label class="flex items-center gap-2 text-sm text-stone-600"><input type="checkbox" name="template" value="1" class="size-4" /> Mall som kopieras till varje resa</label>
 		<div class="flex gap-2">
 			<input name="title" placeholder="T.ex. Packlista Fjällen" class="flex-1" required autofocus />
 			<button class="btn">Skapa</button>
@@ -57,6 +59,20 @@
 					</div>
 				</div>
 				<ChevronRight size={18} class="text-stone-300 transition group-hover:translate-x-0.5" />
+			</a>
+		{/each}
+	</div>
+{/if}
+
+{#if data.templates.length}
+	<h2 class="mt-10 mb-1 font-sans text-sm font-semibold text-stone-500">Mallar för resor</h2>
+	<p class="mb-3 text-sm text-stone-400">Kopieras till en resa när ni trycker på "Skapa listor" under Resor.</p>
+	<div class="grid gap-3 sm:grid-cols-2">
+		{#each data.templates as l}
+			<a href="/listor/{l.id}" class="card group flex items-center gap-4 border-dashed p-4 transition hover:shadow-md">
+				<div class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-sand-100 text-xl dark:bg-white/5">{l.emoji}</div>
+				<div class="min-w-0 flex-1"><div class="truncate font-medium">{l.title}</div><div class="text-xs text-stone-500">{l.total} saker</div></div>
+				<ChevronRight size={18} class="text-stone-300" />
 			</a>
 		{/each}
 	</div>

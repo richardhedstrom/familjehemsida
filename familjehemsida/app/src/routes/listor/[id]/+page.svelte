@@ -3,15 +3,18 @@
 	import { ArrowLeft, Check, Trash2, CalendarDays, UserRound, MoreHorizontal, X, Pencil } from '@lucide/svelte';
 	import Avatar from '$lib/components/Avatar.svelte';
 	import { dueLabel } from '$lib/format.js';
-	import { SECTIONS, SECTION_EMOJI } from '$lib/sections.js';
+	import { sectionsFor, emojiFor, offsetLabel } from '$lib/sections.js';
 
 	let { data } = $props();
 	const userById = $derived(Object.fromEntries(data.users.map((u) => [u.id, u])));
 	const open = $derived(data.items.filter((i) => !i.done));
 	const done = $derived(data.items.filter((i) => i.done));
 
-	const shopping = $derived(data.list.kind === 'shopping');
-	let section = $state('Mataffär');
+	const SECTIONS = $derived(sectionsFor(data.list.kind) ?? []);
+	const SECTION_EMOJI = $derived(emojiFor(data.list.kind));
+	const shopping = $derived(SECTIONS.length > 0);
+	const template = $derived(!!data.list.template);
+	let section = $state(data.list.kind === 'pack' ? 'Kläder' : 'Mataffär');
 	const grouped = $derived(
 		SECTIONS.map((s) => [s, open.filter((i) => (i.section ?? 'Övrigt') === s)]).filter(([, items]) => items.length)
 	);
@@ -50,10 +53,12 @@
 		{#if menu}
 			<div class="card absolute right-0 z-20 mt-1 w-48 p-1.5">
 				<button class="btn-ghost w-full justify-start" onclick={() => { renaming = true; menu = false; }}><Pencil size={16} /> Byt namn</button>
+				{#if data.list.kind !== 'pack'}
 				<form method="POST" action="?/setKind" use:enhance={() => async ({ update }) => { await update(); menu = false; }}>
 					<input type="hidden" name="kind" value={shopping ? 'todo' : 'shopping'} />
 					<button class="btn-ghost w-full justify-start">{shopping ? '📝 Gör till att göra-lista' : '🛒 Gör till inköpslista'}</button>
 				</form>
+				{/if}
 				<form method="POST" action="?/deleteList" use:enhance onsubmit={(e) => { if (!confirm('Ta bort hela listan?')) e.preventDefault(); }}>
 					<button class="btn-danger w-full justify-start"><Trash2 size={16} /> Ta bort listan</button>
 				</form>
@@ -61,6 +66,12 @@
 		{/if}
 	</div>
 </div>
+
+{#if template}
+	<p class="mb-4 rounded-xl bg-sand-100 px-4 py-3 text-sm text-stone-600 dark:bg-white/5 dark:text-stone-300">Det här är en <strong>mall</strong>. Den kopieras till varje resa när ni trycker på "Skapa listor" under Resor. Ändringar här gäller kommande resor, inte listor som redan är skapade.{#if data.list.kind === 'todo'} Ange hur många dagar före avresan varje sak ska vara klar, så får den ett datum.{/if}</p>
+{:else if data.list.trip_uid}
+	<a href="/resor" class="mb-4 inline-flex text-sm text-moss-700 underline-offset-2 hover:underline dark:text-moss-300">Hör till en resa · se alla resor</a>
+{/if}
 
 <!-- Lägg till -->
 <form method="POST" action="?/add" use:enhance={addEnhance} class="card mb-6 p-2">
@@ -79,11 +90,15 @@
 	{/if}
 	{#if showDetails}
 		<div class="flex flex-wrap gap-2 border-t border-stone-100 px-2 pt-3 pb-1 dark:border-white/5">
+			{#if template}
+				<label class="flex items-center gap-2 text-sm text-stone-500"><input type="number" name="days_before" min="-365" max="365" class="w-20 py-2 text-sm" /> dagar före avresan</label>
+			{:else}
 			<select name="assigned_to" class="py-2 text-sm">
 				<option value="">Ingen ansvarig</option>
 				{#each data.users as u}<option value={u.id}>{u.name}</option>{/each}
 			</select>
 			<input type="date" name="due_date" class="py-2 text-sm" />
+			{/if}
 		</div>
 	{/if}
 </form>
@@ -99,7 +114,11 @@
 					<option value="">Ingen ansvarig</option>
 					{#each data.users as u}<option value={u.id} selected={u.id === i.assigned_to}>{u.name}</option>{/each}
 				</select>
+				{#if template}
+					<label class="flex items-center gap-2 text-sm text-stone-500"><input type="number" name="days_before" min="-365" max="365" value={i.due_offset == null ? '' : -i.due_offset} class="w-20 py-2 text-sm" /> dagar före</label>
+				{:else}
 				<input type="date" name="due_date" value={i.due_date ?? ''} class="py-2 text-sm" />
+				{/if}
 				{#if shopping}
 					<select name="section" class="py-2 text-sm">{#each SECTIONS as s}<option selected={(i.section ?? 'Övrigt') === s}>{s}</option>{/each}</select>
 				{/if}
@@ -122,6 +141,9 @@
 			</form>
 			<button class="min-w-0 flex-1 text-left" onclick={() => (editing = i.id)}>
 				<span class="block text-[15px] {i.done ? 'text-stone-400 line-through' : ''}">{i.text}</span>
+				{#if template && i.due_offset != null}
+					<span class="mt-1 flex"><span class="rounded-md bg-stone-100 px-1.5 py-0.5 text-xs font-medium text-stone-600 dark:bg-white/5 dark:text-stone-400">{offsetLabel(i.due_offset)}</span></span>
+				{/if}
 				{#if !i.done && (due || i.assigned_to)}
 					<span class="mt-1 flex items-center gap-2">
 						{#if due}<span class="rounded-md px-1.5 py-0.5 text-xs font-medium {tone[due.tone]}">{due.text}</span>{/if}

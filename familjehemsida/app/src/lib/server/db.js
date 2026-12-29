@@ -266,6 +266,27 @@ const migrations = [
 		last_mailed_at INTEGER NOT NULL DEFAULT (unixepoch()),
 		PRIMARY KEY (album_id, user_id)
 	);
+	`,
+	// Mallar för packlista och "innan vi åker" som kopieras till varje resa. Packlistans innehåll
+	// hämtas en gång från HA-listan "Packmall" (se packing.js), så att det personliga inte ligger i koden.
+	`
+	ALTER TABLE lists ADD COLUMN template INTEGER NOT NULL DEFAULT 0;
+	ALTER TABLE lists ADD COLUMN trip_uid TEXT;
+	ALTER TABLE lists ADD COLUMN from_template INTEGER;
+	ALTER TABLE items ADD COLUMN due_offset INTEGER;
+	INSERT INTO lists (title, emoji, kind, template) VALUES ('Packlista', '🧳', 'pack', 1);
+	INSERT INTO lists (title, emoji, kind, template) VALUES ('Innan vi åker', '✅', 'todo', 1);
+	INSERT INTO items (list_id, text, due_offset) VALUES ((SELECT id FROM lists WHERE template = 1 AND kind = 'todo'), 'Kolla att passen gäller 6 månader efter hemresan', -60);
+	INSERT INTO items (list_id, text, due_offset) VALUES ((SELECT id FROM lists WHERE template = 1 AND kind = 'todo'), 'Kolla om det behövs vaccin', -45);
+	INSERT INTO items (list_id, text, due_offset) VALUES ((SELECT id FROM lists WHERE template = 1 AND kind = 'todo'), 'Växla valuta', -14);
+	INSERT INTO items (list_id, text, due_offset) VALUES ((SELECT id FROM lists WHERE template = 1 AND kind = 'todo'), 'Kolla saldo på kortet och att det fungerar utomlands', -7);
+	INSERT INTO items (list_id, text, due_offset) VALUES ((SELECT id FROM lists WHERE template = 1 AND kind = 'todo'), 'Be någon titta till huset och posten', -7);
+	INSERT INTO items (list_id, text, due_offset) VALUES ((SELECT id FROM lists WHERE template = 1 AND kind = 'todo'), 'Märk väskorna', -2);
+	INSERT INTO items (list_id, text, due_offset) VALUES ((SELECT id FROM lists WHERE template = 1 AND kind = 'todo'), 'Checka in online', -1);
+	INSERT INTO items (list_id, text, due_offset) VALUES ((SELECT id FROM lists WHERE template = 1 AND kind = 'todo'), 'Skriv ut biljetter och ladda ner bokningar offline', -1);
+	INSERT INTO items (list_id, text, due_offset) VALUES ((SELECT id FROM lists WHERE template = 1 AND kind = 'todo'), 'Sänk värmen och sätt huset i borta-läge', -1);
+	INSERT INTO items (list_id, text, due_offset) VALUES ((SELECT id FROM lists WHERE template = 1 AND kind = 'todo'), 'Töm kylen och ta ut soporna', 0);
+	INSERT INTO items (list_id, text, due_offset) VALUES ((SELECT id FROM lists WHERE template = 1 AND kind = 'todo'), 'Lås och larma', 0);
 	`
 ];
 
