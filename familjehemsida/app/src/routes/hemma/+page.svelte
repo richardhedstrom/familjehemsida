@@ -1,12 +1,15 @@
 <script>
 	import { onMount } from 'svelte';
+	import { enhance } from '$app/forms';
 	import { invalidateAll } from '$app/navigation';
 	import { isBusy } from '$lib/autorefresh.js';
-	import { Zap, Thermometer, Flame, Droplets, House, Video, X, Plug, Wifi, WifiOff, TriangleAlert } from '@lucide/svelte';
+	import { Zap, Thermometer, Flame, Droplets, House, Video, X, Plug, Wifi, WifiOff, TriangleAlert, ShieldCheck, ShieldAlert, Bell } from '@lucide/svelte';
 	import WeatherCard from '$lib/components/WeatherCard.svelte';
 	import PriceChart from '$lib/components/PriceChart.svelte';
 
-	let { data } = $props();
+	let { data, form } = $props();
+	const aw = $derived(data.away);
+	const MODE_LABEL = { auto: 'Automatiskt', on: 'På', off: 'Av' };
 	const h = $derived(data.house);
 	let live = $state(null);
 	let tick = $state(Date.now());
@@ -46,6 +49,39 @@
 	<div class="eyebrow">Gundla mosse</div>
 	<h1 class="page-title">Hemma</h1>
 </div>
+
+
+<section class="card mb-6 p-5">
+	<div class="flex items-start gap-3">
+		<span class="flex size-10 shrink-0 items-center justify-center rounded-full {aw.active.length ? 'bg-red-100 text-red-600 dark:bg-red-500/20' : aw.on ? 'bg-moss-100 text-moss-700 dark:bg-moss-500/20 dark:text-moss-300' : 'bg-stone-100 text-stone-500 dark:bg-white/5'}">
+			{#if aw.active.length}<ShieldAlert size={20} />{:else}<ShieldCheck size={20} />{/if}
+		</span>
+		<div class="min-w-0 flex-1">
+			<div class="font-semibold">Borta-läge {aw.on ? 'är på' : 'är av'}</div>
+			<div class="text-sm text-stone-500">{aw.reason}</div>
+		</div>
+	</div>
+	{#if aw.active.length}
+		<div class="mt-3 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-800 dark:bg-red-500/10 dark:text-red-200">
+			{#each aw.active as a}<div>{a.text}</div>{/each}
+		</div>
+	{:else if aw.on}
+		<p class="mt-3 text-sm text-stone-600 dark:text-stone-300">Allt ser bra ut. Ni får push och mejl om värmepumpen får problem, nätverket strular eller det blir kallare än {aw.cold}° inne.</p>
+	{/if}
+	<form method="POST" action="?/away" use:enhance={() => async ({ update }) => update({ reset: false })} class="mt-4 flex flex-wrap items-center gap-3">
+		<div class="inline-flex rounded-xl bg-stone-100 p-1 dark:bg-white/5">
+			{#each ['auto', 'on', 'off'] as m}
+				<button name="mode" value={m} class="rounded-lg px-3 py-1.5 text-sm font-medium transition {aw.mode === m ? 'bg-white shadow-sm dark:bg-white/10' : 'text-stone-500'}">{MODE_LABEL[m]}</button>
+			{/each}
+		</div>
+		<label class="flex items-center gap-2 text-sm text-stone-500">Larma under <input type="number" name="cold" value={aw.cold} min="5" max="22" class="w-16 py-1.5 text-sm" onchange={(e) => e.currentTarget.form.requestSubmit()} /> °</label>
+		<input type="hidden" name="mode" value={aw.mode} />
+	</form>
+	<form method="POST" action="?/test" use:enhance class="mt-3">
+		<button class="btn-ghost -ml-3 text-sm"><Bell size={16} /> {form?.tested ? 'Testlarm skickat' : 'Skicka testlarm till oss'}</button>
+	</form>
+	{#if aw.mode === 'auto'}<p class="mt-1 text-xs text-stone-400">Automatiskt: på under resorna och när ingen av er har varit hemma på 12 timmar.</p>{/if}
+</section>
 
 {#if !h.available}
 	<div class="card p-8 text-center text-stone-500">Kunde inte nå Home Assistant{h.error ? `: ${h.error}` : ''}.</div>

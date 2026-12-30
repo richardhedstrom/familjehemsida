@@ -1,5 +1,9 @@
 # Ändringar
 
+## 0.17.0
+- Borta-läge under Hemma: på av sig självt under resor och när ingen av er har varit hemma på 12 timmar, eller på och av för hand.
+- När det är på får de boende push och mejl om värmepumpen får fel eller slutar svara, en nätverksenhet går ner eller det blir kallare inne än gränsen (15° från början). Ett larm per problem och ett meddelande när det är bra igen. Knapp för testlarm.
+
 ## 0.16.0
 - Packlista och "Innan vi åker": mallar under Listor som kopieras till en resa med ett tryck under Resor. Sakerna i "Innan vi åker" får datum räknat från avresan och dyker upp på startsidan när det närmar sig.
 - Packlistan är sorterad i kategorier och hämtas en gång från HA-listan "Packmall". Bara ni som bor här ser listorna.

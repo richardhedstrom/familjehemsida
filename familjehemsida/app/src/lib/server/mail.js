@@ -174,3 +174,20 @@ ${grid}
 	});
 	return true;
 }
+
+/** Larm från borta-läget till de boende. Skickas oavsett nyhetsinställning. */
+export async function mailAlert(users, subject, text) {
+	if (!mailConfigured()) return 0;
+	let n = 0;
+	for (const u of users) {
+		if (!u.email) continue;
+		await send(
+			u.email,
+			subject,
+			layout({ heading: subject, img: false, text, button: 'Öppna Hemma', href: site() + '/hemma', footer: 'Du får det här för att borta-läget är på. Det går att ändra under Hemma.' }),
+			`${subject}\n\n${text}\n\n${site()}/hemma`
+		);
+		n++;
+	}
+	return n;
+}
