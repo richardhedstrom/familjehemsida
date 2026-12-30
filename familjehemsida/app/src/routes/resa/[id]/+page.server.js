@@ -4,7 +4,8 @@ import { album } from '$lib/server/albums.js';
 import { live, refreshTrips } from '$lib/server/triplive.js';
 import { polls, createPoll, vote, reveal, pollAlbum } from '$lib/server/polls.js';
 import { isHouse, isResident } from '$lib/roles.js';
-import { tripLists } from '$lib/server/packing.js';
+import { tripLists, templates, createForTrip } from '$lib/server/packing.js';
+import { trips } from '$lib/server/trips.js';
 import { int, str } from '$lib/server/util.js';
 
 function guard(user, id) {
@@ -20,11 +21,25 @@ export async function load({ params, locals }) {
 	const follows = !!db.prepare('SELECT 1 FROM album_follows WHERE album_id = ? AND user_id = ?').get(id, locals.user.id);
 	const hasEmail = !!db.prepare("SELECT 1 FROM users WHERE id = ? AND email IS NOT NULL AND email != ''").get(locals.user.id);
 	const uid = db.prepare('SELECT trip_uid FROM albums WHERE id = ?').get(id)?.trip_uid;
-	const packLists = isResident(locals.user) && uid ? tripLists(uid) : [];
-	return { ...l, polls: polls(locals.user, id), follows, hasEmail, canAsk: isHouse(locals.user), packLists };
+	const resident = isResident(locals.user);
+	const packLists = resident && uid ? tripLists(uid) : [];
+	const plan = resident && uid ? ((await trips().catch(() => [])).find((t) => t.id === uid) ?? null) : null;
+	return { ...l, polls: polls(locals.user, id), follows, hasEmail, canAsk: isHouse(locals.user), resident, packLists, plan, hasTemplates: resident && templates().length > 0 };
 }
 
 export const actions = {
+	lists: async ({ params, locals }) => {
+		if (!isResident(locals.user)) error(403);
+		const uid = db.prepare('SELECT trip_uid FROM albums WHERE id = ?').get(Number(params.id))?.trip_uid;
+		const trip = (await trips()).find((t) => t.id === uid);
+		if (!trip) return fail(404, { listError: 'Resan finns inte längre i resplanen' });
+		if (!tripLists(uid).length) createForTrip(trip, locals.user.id);
+	},
+	visibility: async ({ request, params, locals }) => {
+		if (!isResident(locals.user)) error(403);
+		const v = (await request.formData()).get('v') === 'alla' ? 'alla' : 'huset';
+		db.prepare('UPDATE albums SET visibility = ? WHERE id = ?').run(v, Number(params.id));
+	},
 	vote: async ({ request, params, locals }) => {
 		const f = await request.formData();
 		const pid = int(f.get('poll'));

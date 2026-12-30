@@ -2,7 +2,7 @@ import { error, json } from '@sveltejs/kit';
 import { db } from '$lib/server/db.js';
 import { parseStory, saveImages } from '$lib/server/stories.js';
 import { announceStory } from '$lib/server/notices.js';
-import { pickAlbum } from '$lib/server/albums.js';
+import { pickAlbum, pickVisibility } from '$lib/server/albums.js';
 
 /** Skapar ett inlägg från telefonens utkorg. Samma client_id två gånger ger samma inlägg. */
 export async function POST({ request, locals }) {
@@ -21,8 +21,8 @@ export async function POST({ request, locals }) {
 	const album = pickAlbum(locals.user, b.album_id);
 	const id = Number(
 		db
-			.prepare('INSERT INTO stories (title, place, trip_date, body, cover, author_id, notified_at, album_id, client_id) VALUES (?, ?, ?, ?, ?, ?, NULL, ?, ?)')
-			.run(s.title, s.place, s.trip_date, s.body, s.cover, locals.user.id, album, clientId).lastInsertRowid
+			.prepare('INSERT INTO stories (title, place, trip_date, body, cover, author_id, notified_at, album_id, client_id, visibility) VALUES (?, ?, ?, ?, ?, ?, NULL, ?, ?, ?)')
+			.run(s.title, s.place, s.trip_date, s.body, s.cover, locals.user.id, album, clientId, pickVisibility(locals.user, b.visibility)).lastInsertRowid
 	);
 	saveImages(id, s.images);
 	if (b.notify) announceStory(id, locals.user);

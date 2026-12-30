@@ -6,7 +6,7 @@
 	const CAL_COLORS = ['#2f5d46', '#c2663a', '#3b6ea5', '#8a5aa8', '#b08a2e'];
 	import Avatar from '$lib/components/Avatar.svelte';
 	import NotifySettings from '$lib/components/NotifySettings.svelte';
-	import { ROLES } from '$lib/roles.js';
+	import { ROLES, isResident } from '$lib/roles.js';
 	import { relative } from '$lib/format.js';
 
 	let { data, form } = $props();
@@ -58,6 +58,7 @@
 <div class="mb-8">
 	<div class="eyebrow">Gundla mosse</div>
 	<h1 class="page-title">Familjen</h1>
+	<p class="lead">{isResident(data.user) ? 'Vilka som är med på sidan, inbjudningar och ditt eget konto.' : 'Vilka som bor på Gundla mosse, och ditt eget konto.'}</p>
 </div>
 
 {#snippet member(m)}

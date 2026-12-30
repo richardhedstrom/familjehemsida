@@ -17,7 +17,7 @@
 		{/if}
 	</div>
 	<div class="flex flex-1 flex-col p-5 {big ? 'sm:justify-center sm:p-8' : ''}">
-		<div class="text-xs text-stone-500">{fmtDate(s.trip_date ?? s.created_at)} · {s.author_name ?? 'Okänd'}</div>
+		<div class="text-xs text-stone-500">{fmtDate(s.trip_date ?? s.created_at)} · {s.author_name ?? 'Okänd'}{#if s.trip_title} · ✈️ {s.trip_title}{/if}</div>
 		<h2 class="mt-1.5 font-semibold text-moss-900 dark:text-moss-100 {big ? 'text-2xl sm:text-3xl' : 'text-xl'}">{s.title}</h2>
 		<p class="mt-2 line-clamp-3 text-sm leading-relaxed text-stone-600 dark:text-stone-400">{excerpt(s.excerpt, big ? 260 : 140)}</p>
 	</div>

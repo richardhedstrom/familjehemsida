@@ -14,6 +14,7 @@
 	<div>
 		<div class="eyebrow">Gemensamt</div>
 		<h1 class="page-title">Listor</h1>
+	<p class="lead">Att göra-listor och inköpslistor som ni delar. Bocka av när något är klart. Längst ner finns mallarna för packlistor.</p>
 	</div>
 	<button class="btn" onclick={() => (open = !open)}><Plus size={18} /> Ny lista</button>
 </div>

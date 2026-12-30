@@ -70,6 +70,7 @@
 <div class="mb-8">
 	<div class="eyebrow">Gundla mosse</div>
 	<h1 class="page-title">Hemma</h1>
+	<p class="lead">Hur huset mår just nu: vem som är hemma, värmen, elpriset, kameran och nätverket.</p>
 </div>
 
 

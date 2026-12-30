@@ -2,7 +2,7 @@
 	import '../app.css';
 	import { page } from '$app/state';
 	import Avatar from '$lib/components/Avatar.svelte';
-	import { House, ListChecks, BookOpen, Lightbulb, Users, CalendarDays, Gauge, Plane, Menu, X } from '@lucide/svelte';
+	import { House, ListChecks, Images, Lightbulb, Users, CalendarDays, Gauge, Plane, Menu, X } from '@lucide/svelte';
 	import { isResident } from '$lib/roles.js';
 	import { onMount } from 'svelte';
 	import { setupAutoRefresh } from '$lib/autorefresh.js';
@@ -14,25 +14,29 @@
 
 	let { data, children } = $props();
 
+	// Mobil: de fyra viktigaste + Mer (med en förklaring per rad). Dator: allt i sidomenyn.
 	const nav = $derived(
 		isResident(data.user)
 			? [
-					{ href: '/', label: 'Hem', icon: House },
-					{ href: '/berattelser', label: 'Berättelser', icon: BookOpen },
-					{ href: '/listor', label: 'Listor', icon: ListChecks },
-					{ href: '/kalender', label: 'Kalender', icon: CalendarDays },
-					{ href: '/hemma', label: 'Hemma', icon: Gauge },
-					{ href: '/resor', label: 'Resor', icon: Plane, desktopOnly: true },
-					{ href: '/praktiskt', label: 'Praktiskt', icon: Lightbulb, desktopOnly: true }
+					{ href: '/', label: 'Hem', icon: House, hint: 'Överblick över allt' },
+					{ href: '/resor', label: 'Resor', icon: Plane, hint: 'Reseberättelser, planer och packlistor' },
+					{ href: '/berattelser', label: 'Bilder', icon: Images, hint: 'Bilder från vardagen' },
+					{ href: '/listor', label: 'Listor', icon: ListChecks, hint: 'Att göra och inköp' },
+					{ href: '/kalender', label: 'Kalender', icon: CalendarDays, hint: 'Era kalendrar på ett ställe', more: true },
+					{ href: '/hemma', label: 'Hemma', icon: Gauge, hint: 'Huset just nu: värme, el, kamera, nätverk', more: true },
+					{ href: '/praktiskt', label: 'Praktiskt', icon: Lightbulb, hint: 'Anteckningar och bra länkar', more: true },
+					{ href: '/familj', label: 'Familjen', icon: Users, hint: 'Vilka som är med, inbjudningar och ditt konto', more: true, mobileOnly: true }
 				]
 			: [
 					{ href: '/', label: 'Hem', icon: House },
-					{ href: '/berattelser', label: 'Berättelser', icon: BookOpen },
-					{ href: '/familj', label: 'Familjen', icon: Users }
+					{ href: '/resor', label: 'Resor', icon: Plane },
+					{ href: '/berattelser', label: 'Bilder', icon: Images },
+					{ href: '/familj', label: 'Familjen', icon: Users, mobileOnly: true }
 				]
 	);
-	const mobileNav = $derived(nav.filter((n) => !n.desktopOnly));
-	const moreNav = $derived(nav.filter((n) => n.desktopOnly));
+	const sideNav = $derived(nav.filter((n) => !n.mobileOnly));
+	const mobileNav = $derived(nav.filter((n) => !n.more));
+	const moreNav = $derived(nav.filter((n) => n.more));
 	let more = $state(false);
 	const moreActive = $derived(moreNav.some((n) => active(n.href)));
 	const active = (href) => (href === '/' ? page.url.pathname === '/' : page.url.pathname.startsWith(href));
@@ -52,7 +56,7 @@
 				</div>
 			</a>
 			<nav class="flex flex-col gap-1">
-				{#each nav as item}
+				{#each sideNav as item}
 					<a
 						href={item.href}
 						class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-[15px] font-medium transition {active(item.href)
@@ -103,7 +107,7 @@
 				<div class="border-b border-stone-200/70 px-4 py-3 dark:border-white/5">
 					<div class="mx-auto flex max-w-md flex-col gap-1">
 						{#each moreNav as item}
-							<a href={item.href} onclick={() => (more = false)} class="flex items-center gap-3 rounded-xl px-3 py-3 text-[15px] font-medium {active(item.href) ? 'bg-moss-100 text-moss-800 dark:bg-moss-800/60 dark:text-moss-200' : 'text-stone-700 dark:text-stone-200'}"><item.icon size={20} /> {item.label}</a>
+							<a href={item.href} onclick={() => (more = false)} class="flex items-center gap-3 rounded-xl px-3 py-2.5 {active(item.href) ? 'bg-moss-100 text-moss-800 dark:bg-moss-800/60 dark:text-moss-200' : 'text-stone-700 dark:text-stone-200'}"><item.icon size={20} class="shrink-0" /><span class="flex flex-col"><span class="text-[15px] font-medium">{item.label}</span><span class="text-xs text-stone-500">{item.hint}</span></span></a>
 						{/each}
 					</div>
 				</div>

@@ -26,7 +26,7 @@ const commentsQ = db.prepare(
 
 const base = `
 	SELECT s.id, s.title, s.place, s.trip_date, s.body, s.cover, s.created_at, s.author_id, s.notified_at,
-	       s.album_id, al.title AS album_title, al.emoji AS album_emoji, al.visibility AS album_visibility,
+	       s.album_id, s.visibility, al.title AS album_title, al.emoji AS album_emoji, al.visibility AS album_visibility, al.trip_cache IS NOT NULL AS album_is_trip,
 	       u.name AS author_name, u.color AS author_color, u.avatar_url AS author_avatar,
 	       (SELECT COUNT(*) FROM comments c WHERE c.story_id = s.id) AS comment_count
 	FROM stories s LEFT JOIN users u ON u.id = s.author_id LEFT JOIN albums al ON al.id = s.album_id`;
@@ -38,10 +38,14 @@ function images(s) {
 
 const stripImages = (body) => (body ?? '').replace(/!\[[^\]]*\]\([^)]*\)\s*/g, '').trim();
 
+/** Utan album: vardagens Bilder, alltså allt utom resorna (de har egna sidor under Resor). */
 export function feed(user, { before = null, limit = 8, album = null } = {}) {
 	const me = user.id;
 	const rows = db
-		.prepare(`${base} WHERE ${visibleSql(user)} AND (@before IS NULL OR s.id < @before) AND (@album IS NULL OR s.album_id = @album) ORDER BY s.id DESC LIMIT @limit`)
+		.prepare(
+			`${base} WHERE ${visibleSql(user)} AND (@before IS NULL OR s.id < @before)
+			 AND (CASE WHEN @album IS NULL THEN al.trip_cache IS NULL ELSE s.album_id = @album END) ORDER BY s.id DESC LIMIT @limit`
+		)
 		.all({ before, album, limit: limit + 1 });
 	const more = rows.length > limit;
 	return {

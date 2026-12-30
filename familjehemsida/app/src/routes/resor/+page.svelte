@@ -1,94 +1,69 @@
 <script>
-	import { enhance } from '$app/forms';
-	import { Plane, BedDouble, MapPin, Info, Luggage, CircleDashed, ChevronRight, ListChecks } from '@lucide/svelte';
-	import { countdown, fmtDay, fmtRange, nights, daysUntil } from '$lib/trips.js';
+	import { Luggage, ChevronRight, Lock, CircleDashed } from '@lucide/svelte';
+	import { fmtRange } from '$lib/trips.js';
 	let { data } = $props();
-	const icon = (t) => (t === 'flight' ? Plane : t === 'stay' ? BedDouble : MapPin);
+	const when = (t) =>
+		t.phase === 'pagar'
+			? `Dag ${t.day}${data.resident ? ` av ${t.total}` : ''}${t.now ? ` · ${t.now}` : ''}`
+			: t.phase === 'fore'
+				? t.start ? `${fmtRange(t.start, t.end)} · om ${t.daysLeft} ${t.daysLeft === 1 ? 'dag' : 'dagar'}` : 'Snart'
+				: t.start ? fmtRange(t.start, t.end) : '';
+	const groups = $derived([
+		['Pågår nu', data.now],
+		['Kommande', data.coming],
+		['Tidigare resor', data.past]
+	]);
 </script>
 
 <svelte:head><title>Resor · Gundla mosse</title></svelte:head>
 
 <div class="mx-auto max-w-2xl">
 	<div class="mb-6">
-		<div class="eyebrow">På väg</div>
-		<h1 class="page-title">Kommande resor</h1>
+		<div class="eyebrow">Resor</div>
+		<h1 class="page-title">Våra resor</h1>
+		<p class="lead">
+			{#if data.resident}Varje resa har en berättelse med bilder som ni delar, en plan med flyg och boende, och en packlista. Planen och packlistan ser bara ni två.{:else}Följ med på våra resor. Tryck på en resa för att se bilderna, var vi är och för att gissa med i frågorna.{/if}
+		</p>
 	</div>
 
-	{#if data.error}<p class="mb-4 rounded-xl bg-red-50 px-4 py-2.5 text-sm text-red-700">Kunde inte läsa resorna: {data.error}</p>{/if}
+	{#if data.error}<p class="mb-4 rounded-xl bg-red-50 px-4 py-2.5 text-sm text-red-700">Kunde inte läsa resplanen från Home Assistant: {data.error}</p>{/if}
 
-	{#if !data.trips.length}
+	{#if !data.now.length && !data.coming.length && !data.past.length}
 		<div class="card p-8 text-center text-stone-500">
 			<Luggage size={36} class="mx-auto mb-3 text-moss-400" />
-			Inga planerade resor just nu.
+			Inga resor än.
 		</div>
 	{/if}
 
-	<div class="flex flex-col gap-6">
-		{#each data.trips as t (t.id)}
-			<section class="card overflow-hidden">
-				<header class="flex items-start gap-4 bg-gradient-to-br from-sand-100 to-white px-5 py-4 dark:from-white/5 dark:to-transparent">
-					<div class="text-4xl leading-none">{t.emoji}</div>
-					<div class="min-w-0 flex-1">
-						<h2 class="text-xl font-semibold">{t.name}</h2>
-						<div class="text-sm text-stone-500">{t.start ? fmtRange(t.start, t.end) : 'Datum saknas'}{t.place ? ` · ${t.place}` : ''}</div>
-					</div>
-					{#if t.start}
-						<div class="shrink-0 rounded-full px-3 py-1 text-sm font-medium {daysUntil(t.start) <= 0 ? 'bg-ember-500 text-white' : 'bg-moss-50 text-moss-800 dark:bg-moss-900/40 dark:text-moss-200'}">{countdown(t)}</div>
-					{/if}
-				</header>
-				{#if t.items.length}
-					<ol class="relative px-5 py-4">
-						<span class="absolute top-6 bottom-6 left-[34px] w-px bg-stone-200 dark:bg-white/10"></span>
-						{#each t.items as i}
-							{@const Icon = icon(i.type)}
-							<li class="relative flex gap-3 py-2">
-								<span class="z-10 flex size-7 shrink-0 items-center justify-center rounded-full {i.type === 'flight' ? 'bg-sky-100 text-sky-700 dark:bg-sky-500/20 dark:text-sky-300' : 'bg-moss-100 text-moss-700 dark:bg-moss-500/20 dark:text-moss-300'}"><Icon size={15} /></span>
-								<div class="min-w-0 flex-1">
-									<div class="text-xs font-medium text-stone-500">
-										{fmtDay(i.date)}{i.time ? ` · ${i.time}` : ''}{i.type === 'stay' && i.end ? ` – ${fmtDay(i.end)} · ${nights(i.date, i.end)} ${nights(i.date, i.end) === 1 ? "natt" : "nätter"}` : ''}
-									</div>
-									<div class="font-medium">{i.title}</div>
-									{#if i.detail}<div class="text-sm text-stone-500">{i.detail}</div>{/if}
+	{#each groups as [label, list]}
+		{#if list.length}
+			<section class="mb-8">
+				<h2 class="mb-3 text-sm font-semibold tracking-wide text-stone-500 uppercase">{label}</h2>
+				<div class="flex flex-col gap-3">
+					{#each list as t (t.id)}
+						<a href="/resa/{t.id}" class="card flex items-stretch overflow-hidden transition hover:shadow-md">
+							<div class="relative w-28 shrink-0 bg-sand-100 sm:w-36 dark:bg-white/5">
+								{#if t.cover}<img src={t.cover.replace('.webp', '_t.webp')} alt="" class="absolute inset-0 size-full object-cover" loading="lazy" />{:else}<span class="absolute inset-0 flex items-center justify-center text-4xl">{t.emoji}</span>{/if}
+								{#if t.phase === 'pagar'}<span class="absolute top-2 left-2 rounded-full bg-ember-500 px-2 py-0.5 text-[11px] font-bold text-white uppercase">Nu</span>{/if}
+							</div>
+							<div class="flex min-w-0 flex-1 flex-col gap-1 p-4">
+								<div class="flex items-center gap-2">
+									<h3 class="truncate text-lg font-semibold">{t.emoji} {t.title}</h3>
 								</div>
-							</li>
-						{/each}
-					</ol>
-				{/if}
-				{#if t.open.length}
-					<div class="mx-5 mb-4 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:bg-amber-500/10 dark:text-amber-200">
-						<div class="mb-1 font-medium">Inte klart ännu</div>
-						{#each t.open as o}<div class="flex items-start gap-2"><CircleDashed size={14} class="mt-0.5 shrink-0" />{o}</div>{/each}
-					</div>
-				{/if}
-				{#if t.lists.length}
-					<div class="grid gap-2 px-5 pb-4 sm:grid-cols-2">
-						{#each t.lists as l}
-							{@const pct = l.total ? Math.round((l.done / l.total) * 100) : 0}
-							<a href="/listor/{l.id}" class="flex items-center gap-3 rounded-xl bg-stone-50 px-3 py-2.5 transition hover:bg-stone-100 dark:bg-white/5">
-								<span class="text-xl">{l.emoji}</span>
-								<div class="min-w-0 flex-1">
-									<div class="truncate text-sm font-medium">{l.title.split(' · ')[0]}</div>
-									<div class="mt-1 h-1 overflow-hidden rounded-full bg-stone-200 dark:bg-white/10"><div class="h-full rounded-full bg-moss-500" style="width:{pct}%"></div></div>
+								<div class="text-sm text-stone-500">{when(t)}</div>
+								<div class="mt-auto flex flex-wrap items-center gap-x-3 gap-y-1 pt-1 text-xs text-stone-500">
+									<span>{t.posts ? `${t.posts} ${t.posts === 1 ? 'inlägg' : 'inlägg'}` : 'Inga bilder än'}</span>
+									{#if data.resident && t.visibility !== 'alla'}<span class="flex items-center gap-1"><Lock size={12} /> Bara familjen ser den</span>{/if}
+									{#if t.open}<span class="flex items-center gap-1 text-amber-700 dark:text-amber-300"><CircleDashed size={12} /> {t.open} inte klart</span>{/if}
+									{#each t.lists as l}<span>{l.emoji} {l.done}/{l.total}</span>{/each}
 								</div>
-								<span class="text-xs text-stone-500 tabular-nums">{l.done}/{l.total}</span>
-								<ChevronRight size={16} class="text-stone-300" />
-							</a>
-						{/each}
-					</div>
-				{:else if data.hasTemplates && t.start && daysUntil(t.start) > 0}
-					<form method="POST" action="?/lists" use:enhance class="px-5 pb-4">
-						<input type="hidden" name="uid" value={t.id} />
-						<button class="btn w-full"><ListChecks size={17} /> Skapa packlista och "innan vi åker"</button>
-					</form>
-				{/if}
-				{#if t.text}<p class="px-5 py-4 text-sm whitespace-pre-line text-stone-600">{t.text}</p>{/if}
-				{#if t.notes.length}
-					<div class="flex flex-col gap-1 border-t border-stone-100 px-5 py-3 text-sm text-stone-500 dark:border-white/5">
-						{#each t.notes as n}<div class="flex items-start gap-2"><Info size={14} class="mt-0.5 shrink-0" />{n}</div>{/each}
-					</div>
-				{/if}
+							</div>
+							<span class="flex items-center pr-3 text-stone-300"><ChevronRight size={20} /></span>
+						</a>
+					{/each}
+				</div>
 			</section>
-		{/each}
-	</div>
-	<p class="mt-6 text-center text-xs text-stone-400">Uppdateras varje morgon från resemejlen. Bara ni som bor här ser resorna.</p>
+		{/if}
+	{/each}
+	{#if data.resident}<p class="mt-2 text-center text-xs text-stone-400">Nya resor dyker upp här av sig själva när bokningarna kommer i mejlen.</p>{/if}
 </div>

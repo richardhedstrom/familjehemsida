@@ -3,13 +3,25 @@
 	import { uploadFile, UploadRejected } from '$lib/upload.js';
 	import { enqueue, processOutbox } from '$lib/outbox.svelte.js';
 	import { goto } from '$app/navigation';
+	import { page } from '$app/state';
+	import { isHouse } from '$lib/roles.js';
 	import { enhance } from '$app/forms';
 	import { ImagePlus, Loader2, MapPin, CalendarDays, X, ChevronLeft, ChevronRight, Play, Camera, BellRing } from '@lucide/svelte';
 
 	// quick = Dagens bild: en bild och en rad, dagens datum.
 	let { story = {}, form, submitLabel = 'Publicera', quick = false, action = undefined, albums = [], albumId = 1 } = $props();
 	let album = $state(albumId);
-	const VIS = { alla: '', huset: ' · huset', boende: ' · bara boende' };
+	// Var bilden hör hemma: vardagens Bilder eller en resa. Inga andra album att välja bland.
+	const places = $derived(albums.filter((a) => a.id === 1 || a.isTrip || a.id === albumId));
+	const placeLabel = (a) => (a.isTrip ? `Resan ${a.title}` : a.id === 1 ? 'Bilder från vardagen' : a.title);
+	const house = $derived(isHouse(page.data.user));
+	const isTripAlbum = (id) => !!albums.find((a) => a.id === Number(id))?.isTrip;
+	let visTouched = $state(!!story.id);
+	let vis = $state(story.visibility ?? (isTripAlbum(albumId) ? 'alla' : 'huset'));
+	$effect(() => {
+		const t = isTripAlbum(album);
+		if (!visTouched) vis = t ? 'alla' : 'huset';
+	});
 	let notifyAll = $state(false);
 	const todayStr = new Date().toLocaleDateString('sv-SE');
 
@@ -70,13 +82,13 @@
 		saving = true;
 		const fields = {
 			title: f.get('title') ?? '', body: f.get('body') ?? '', place: f.get('place') ?? '', trip_date: f.get('trip_date') ?? '',
-			album_id: f.get('album_id'), notify: f.get('notify') === 'on'
+			album_id: f.get('album_id'), notify: f.get('notify') === 'on', visibility: f.get('visibility') ?? 'alla'
 		};
 		const items = images.map((i) => (i.url ? { url: i.url } : { blob: i.file, name: i.file.name, type: i.file.type }));
 		const id = await enqueue(fields, items);
 		const sent = navigator.onLine ? await Promise.race([processOutbox(), new Promise((r) => setTimeout(() => r({}), 20000))]) : {};
 		saving = false;
-		if (sent[id]) return goto(quick ? `/berattelser?album=${fields.album_id ?? ''}` : `/berattelser/${sent[id]}`);
+		if (sent[id]) return goto(quick ? (isTripAlbum(fields.album_id) ? `/resa/${fields.album_id}` : '/berattelser') : `/berattelser/${sent[id]}`);
 		// Kom inte fram: ligger i telefonen. Töm formuläret så att man kan lägga upp nästa.
 		queued = true;
 		images = [];
@@ -147,15 +159,26 @@
 		</div>
 	{/if}
 
-	{#if albums.length > 1}
+	{#if places.length > 1}
 		<label class="flex flex-col gap-1.5">
-			<span class="text-sm font-semibold">Album</span>
+			<span class="text-sm font-semibold">Var hör det hemma?</span>
 			<select name="album_id" bind:value={album}>
-				{#each albums as a (a.id)}<option value={a.id}>{a.emoji ?? '📁'} {a.title}{VIS[a.visibility]}</option>{/each}
+				{#each places as a (a.id)}<option value={a.id}>{a.emoji ?? '📁'} {placeLabel(a)}</option>{/each}
 			</select>
 		</label>
 	{:else}
 		<input type="hidden" name="album_id" value={album} />
+	{/if}
+	{#if house}
+		<fieldset class="flex flex-col gap-2">
+			<legend class="mb-1.5 text-sm font-semibold">Vem får se det?</legend>
+			{#each [['alla', 'Alla vi har bjudit in', 'Vänner och familj'], ['huset', 'Bara familjen', 'Ni och barnen']] as [k, label, sub]}
+				<label class="flex cursor-pointer items-center gap-3 rounded-xl border px-4 py-3 {vis === k ? 'border-moss-500 bg-moss-50 dark:bg-moss-500/10' : 'border-stone-200 bg-white dark:border-white/10 dark:bg-white/[0.03]'}">
+					<input type="radio" name="visibility" value={k} bind:group={vis} onchange={() => (visTouched = true)} class="size-5" />
+					<span class="text-sm"><span class="block font-medium">{label}</span><span class="text-stone-500">{sub}</span></span>
+				</label>
+			{/each}
+		</fieldset>
 	{/if}
 	{#if quick}<input type="hidden" name="quick" value="1" />{/if}
 

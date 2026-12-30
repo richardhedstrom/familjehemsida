@@ -4,7 +4,7 @@
 import { db } from './db.js';
 import { trips } from './trips.js';
 import { isHouse } from '../roles.js';
-import { visibleSql } from './albums.js';
+import { visibleSql, albumVisibleSql } from './albums.js';
 
 const today = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Stockholm' });
 const D = (s) => new Date(s + 'T12:00:00Z');
@@ -46,7 +46,7 @@ export async function refreshTrips() {
 /** Album som är resor och som användaren får se. */
 export function tripAlbums(user) {
 	return db
-		.prepare(`SELECT id, title, emoji, visibility, trip_cache FROM albums a WHERE trip_cache IS NOT NULL AND ${visibleSql(user, 'a').replace('a.album_id IN', 'a.id IN')}`)
+		.prepare(`SELECT id, title, emoji, visibility, trip_cache FROM albums a WHERE trip_cache IS NOT NULL AND ${albumVisibleSql(user)}`)
 		.all()
 		.map((a) => ({ ...a, trip: JSON.parse(a.trip_cache) }));
 }
@@ -82,7 +82,7 @@ export function live(user, albumId) {
 			        u.name AS author, (SELECT COUNT(*) FROM likes l WHERE l.story_id = s.id) AS likes,
 			        (SELECT COUNT(*) FROM comments c WHERE c.story_id = s.id) AS comments,
 			        (SELECT COUNT(*) FROM story_images i WHERE i.story_id = s.id) AS n
-			 FROM stories s LEFT JOIN users u ON u.id = s.author_id WHERE s.album_id = ? ORDER BY s.id DESC`
+			 FROM stories s LEFT JOIN users u ON u.id = s.author_id WHERE s.album_id = ? AND ${visibleSql(user)} ORDER BY s.id DESC`
 		)
 		.all(a.id);
 	const stops = trip.stops.map((s, i) => {

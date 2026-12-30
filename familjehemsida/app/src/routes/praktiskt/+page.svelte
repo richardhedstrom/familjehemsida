@@ -14,6 +14,7 @@
 <div class="mb-8">
 	<div class="eyebrow">Bra att ha</div>
 	<h1 class="page-title">Praktiskt</h1>
+	<p class="lead">Anteckningar och länkar som är bra att ha, till exempel wifi, sopschema och manualer. Fäst det viktigaste så syns det på startsidan.</p>
 </div>
 
 <section class="mb-12">

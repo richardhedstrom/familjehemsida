@@ -18,5 +18,5 @@
 			<ArrowRight size={18} class="shrink-0 text-ember-600" />
 		</a>
 	{/if}
-	<a href="/berattelser/dagens" class="btn justify-center {parts.length ? '' : 'sm:self-start'}"><Camera size={18} /> Dagens bild</a>
+	<a href="/berattelser/dagens" class="btn justify-center {parts.length ? '' : 'sm:self-start'}"><Camera size={18} /> Lägg upp en bild</a>
 </div>

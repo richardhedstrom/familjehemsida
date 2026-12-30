@@ -129,3 +129,9 @@
 		@apply border-moss-700 bg-moss-700 text-white hover:border-moss-700 dark:border-moss-500 dark:bg-moss-600 dark:text-white;
 	}
 }
+
+@layer components {
+	.lead {
+		@apply mt-1.5 max-w-xl text-[15px] leading-relaxed text-stone-500 dark:text-stone-400;
+	}
+}

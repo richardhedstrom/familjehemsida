@@ -23,7 +23,7 @@
 
 <article class="mx-auto max-w-2xl">
 	<div class="mb-3 flex items-center justify-between">
-		<a href="/berattelser" class="btn-ghost -ml-3"><ArrowLeft size={18} /> Berättelser</a>
+		<a href={p.album_is_trip ? `/resa/${p.album_id}` : '/berattelser'} class="btn-ghost -ml-3"><ArrowLeft size={18} /> {p.album_is_trip ? p.album_title : 'Bilder'}</a>
 		{#if canEdit}
 			<div class="flex gap-1">
 				<a href="/berattelser/{p.id}/redigera" class="btn-ghost" title="Ändra text, eller ta bort enskilda bilder och filmer"><Pencil size={16} /> Redigera</a>

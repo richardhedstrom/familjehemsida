@@ -1,10 +1,9 @@
 <script>
-	import { ArrowRight, Pin, Zap, Lightbulb, CalendarDays, Plane, Mail, ChevronDown } from '@lucide/svelte';
+	import { Pin, Mail, ChevronDown } from '@lucide/svelte';
 	import { countdown, fmtRange } from '$lib/trips.js';
 	import WeatherCard from '$lib/components/WeatherCard.svelte';
 	import Avatar from '$lib/components/Avatar.svelte';
 	import Hero from '$lib/components/Hero.svelte';
-	import StoryCard from '$lib/components/StoryCard.svelte';
 	import NewsBar from '$lib/components/NewsBar.svelte';
 	import { dueLabel, greeting } from '$lib/format.js';
 	let { data } = $props();
@@ -35,34 +34,70 @@
 	</div>
 </Hero>
 
-{#each data.live ?? [] as t (t.id)}
-	<a href="/resa/{t.id}" class="mb-4 flex items-center gap-3 rounded-2xl bg-moss-700 px-4 py-3.5 text-white shadow-sm transition hover:bg-moss-800">
-		<span class="text-2xl">{t.emoji ?? '✈️'}</span>
-		<span class="flex-1"><span class="block font-semibold">Resan live · {t.title}</span><span class="text-sm text-white/80">{t.line}</span></span>
-		<span aria-hidden="true" class="text-xl">›</span>
-	</a>
-{/each}
+{#snippet head(title, href, label)}
+	<div class="mb-3 flex items-end justify-between gap-3">
+		<h2 class="text-xl font-semibold">{title}</h2>
+		{#if href}<a href={href} class="shrink-0 text-sm font-medium text-moss-700 hover:underline dark:text-moss-300">{label} ›</a>{/if}
+	</div>
+{/snippet}
+
+{#snippet tiles(list)}
+	<div class="grid grid-cols-2 gap-3">
+		{#each list as s (s.id)}
+			<a href="/berattelser/{s.id}" class="card group overflow-hidden transition hover:-translate-y-0.5 hover:shadow-md">
+				<div class="aspect-square overflow-hidden bg-gradient-to-br from-moss-200 to-sand-200 dark:from-moss-800 dark:to-moss-900">
+					{#if s.cover}<img src={s.cover.replace('.webp', '_t.webp')} alt="" loading="lazy" class="size-full object-cover transition duration-500 group-hover:scale-[1.03]" />{:else}<div class="flex size-full items-center justify-center p-3 text-center font-display text-lg text-moss-800/60 dark:text-moss-200/60">{s.title}</div>{/if}
+				</div>
+				<div class="p-3">
+					<div class="truncate text-sm font-semibold">{s.title}</div>
+					<div class="truncate text-xs text-stone-500">{s.author_name?.split(' ')[0] ?? ''}{#if s.trip_title} · ✈️ {s.trip_title}{/if}</div>
+				</div>
+			</a>
+		{/each}
+	</div>
+{/snippet}
+
+{#if data.live?.length}
+	<section class="mb-8">
+		{@render head('Just nu', null)}
+		<div class="flex flex-col gap-2">
+			{#each data.live as t (t.id)}
+				<a href="/resa/{t.id}" class="flex items-center gap-3 rounded-2xl bg-moss-700 px-4 py-3.5 text-white shadow-sm transition hover:bg-moss-800">
+					<span class="text-2xl">{t.emoji ?? '✈️'}</span>
+					<span class="flex-1"><span class="block font-semibold">{t.title}</span><span class="text-sm text-white/80">{t.line}</span></span>
+					<span class="text-sm font-medium text-white/90">Följ resan ›</span>
+				</a>
+			{/each}
+		</div>
+	</section>
+{/if}
 <NewsBar news={data.news} />
 
 {#if data.guest}
-	{#if data.weather}<div class="mb-10"><WeatherCard w={data.weather} /></div>{/if}
+	<section class="card mb-10 p-5">
+		<h2 class="text-xl font-semibold">Så här fungerar sidan</h2>
+		<ul class="mt-3 flex flex-col gap-2.5 text-[15px] text-stone-700 dark:text-stone-300">
+			<li class="flex gap-3"><span class="text-xl">✈️</span><span><b>Resor:</b> följ med när vi reser. Där ser du bilderna, var vi är och kan gissa med i våra frågor.</span></li>
+			<li class="flex gap-3"><span class="text-xl">📷</span><span><b>Bilder:</b> vardagen hemma på Gundla mosse.</span></li>
+			<li class="flex gap-3"><span class="text-xl">♥</span><span>Tryck på <b>hjärtat</b> under en bild för att gilla, eller skriv en <b>kommentar</b>. Det blir vi glada av!</span></li>
+			<li class="flex gap-3"><span class="text-xl">🔔</span><span>Vill du ha ett mejl när det händer något på en resa? Öppna resan och tryck <b>Följ resan</b>.</span></li>
+		</ul>
+	</section>
+
 	<section class="mb-10">
-		<div class="mb-3 flex items-center justify-between">
-			<h2 class="text-2xl font-semibold">Senaste från oss</h2>
-			<a href="/berattelser" class="btn-ghost text-moss-600">Alla <ArrowRight size={16} /></a>
-		</div>
+		{@render head('Senaste bilderna', '/berattelser', 'Visa alla bilder')}
 		{#if data.stories.length}
-			<div class="grid gap-5 sm:grid-cols-2">
-				{#each data.stories as s, i (s.id)}<StoryCard {s} big={i === 0} />{/each}
-			</div>
+{@render tiles(data.stories)}
 		{:else}
-			<div class="card p-8 text-center text-stone-500">Snart kommer de första berättelserna här. 🌿</div>
+			<div class="card p-8 text-center text-stone-500">Snart kommer de första bilderna här. 🌿</div>
 		{/if}
 	</section>
 
+	{#if data.weather}<section class="mb-10">{@render head('Vädret på mossen', null)}<WeatherCard w={data.weather} /></section>{/if}
+
 	{#if data.house.length > 1}
 		<section class="mb-10">
-			<h2 class="mb-3 text-2xl font-semibold">Huset</h2>
+			{@render head('Huset', null)}
 			<div class="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 sm:mx-0 sm:px-0">
 				{#each data.house as h}
 					<a href={h.url} target="_blank" class="aspect-[4/3] w-64 shrink-0 snap-start overflow-hidden rounded-2xl sm:w-72">
@@ -74,7 +109,7 @@
 	{/if}
 
 	<section>
-		<h2 class="mb-3 text-2xl font-semibold">Vi i huset</h2>
+		{@render head('Vi i huset', null)}
 		<div class="flex flex-wrap gap-4">
 			{#each residents as u}
 				<div class="flex flex-col items-center gap-1.5">
@@ -85,45 +120,19 @@
 		</div>
 	</section>
 {:else}
-	{#if data.home}
-		<a href="/hemma" class="card mb-8 flex flex-wrap items-center gap-x-6 gap-y-3 px-5 py-4 transition hover:shadow-md">
-			{#if data.weather}<div><div class="text-xs text-stone-500">Ute</div><div class="text-lg font-semibold">{Math.round(data.weather.outdoor ?? data.weather.temp)}°</div></div>{/if}
-			<div><div class="text-xs text-stone-500">Elpris nu</div><div class="text-lg font-semibold">{data.home.priceNow != null ? Math.round(data.home.priceNow * 100) + ' öre' : '–'}</div></div>
-			{#if data.home.netDown?.length}<div class="flex items-center gap-1.5 rounded-full bg-red-50 px-2.5 py-1 text-sm font-medium text-red-700 dark:bg-red-500/10 dark:text-red-300"><span class="size-2 animate-pulse rounded-full bg-red-500"></span>{data.home.netDown.length === 1 ? `${data.home.netDown[0]} nere` : `${data.home.netDown.length} nätverksenheter nere`}</div>{/if}
-			{#if data.home.todayKr != null}<div><div class="text-xs text-stone-500">El idag</div><div class="text-lg font-semibold">{Math.round(data.home.todayKr)} kr</div></div>{/if}
-			<div class="flex items-center gap-2">
-				{#each data.home.persons as p}
-					<span class="flex items-center gap-1.5 rounded-full px-2.5 py-1 text-sm {p.state === 'home' ? 'bg-moss-50 text-moss-800 dark:bg-moss-900/40 dark:text-moss-200' : 'bg-stone-100 text-stone-500 dark:bg-white/5'}"><span class="size-2 rounded-full {p.state === 'home' ? 'bg-moss-500' : 'bg-stone-300'}"></span>{p.name.split(' ')[0]}</span>
-				{/each}
-			</div>
-			<ArrowRight size={16} class="ml-auto text-stone-400" />
-		</a>
-	{/if}
-	<div class="grid gap-8 lg:grid-cols-[1fr_320px]">
-		<div class="flex flex-col gap-8">
-			{#if data.weekly}
-				<section class="card overflow-hidden">
-					<div class="flex items-center gap-3 bg-gradient-to-r from-sand-100 to-transparent px-5 py-4 dark:from-white/5">
-						<Mail size={20} class="text-ember-600" />
-						<div class="min-w-0 flex-1">
-							<h2 class="text-xl font-semibold">{data.weekly.title}</h2>
-							{#if data.weekly.week}<div class="text-xs text-stone-500">{data.weekly.week}</div>{/if}
-						</div>
-					</div>
-					<div class="prose-story relative px-5 pb-4 text-[15px] {letterOpen ? '' : 'max-h-44 overflow-hidden'}">
-						{@html data.weekly.html}
-						{#if !letterOpen}<div class="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-white dark:from-stone-900"></div>{/if}
-					</div>
-					<button class="flex w-full items-center justify-center gap-1 border-t border-stone-100 py-2.5 text-sm font-medium text-moss-700 dark:border-white/5" onclick={() => (letterOpen = !letterOpen)}>
-						{letterOpen ? 'Visa mindre' : 'Läs hela brevet'} <ChevronDown size={16} class="transition {letterOpen ? 'rotate-180' : ''}" />
-					</button>
-				</section>
-			{/if}
+	<div class="grid gap-10 lg:grid-cols-[1fr_320px]">
+		<div class="flex flex-col gap-10">
 			<section>
-				<div class="mb-3 flex items-center justify-between">
-					<h2 class="text-xl font-semibold">På gång</h2>
-					<a href="/listor" class="btn-ghost text-moss-600">Alla listor <ArrowRight size={16} /></a>
-				</div>
+				{@render head('Senaste bilderna', '/berattelser', 'Visa alla bilder')}
+				{#if data.stories.length}
+{@render tiles(data.stories)}
+				{:else}
+					<a href="/berattelser/dagens" class="card block p-8 text-center text-stone-500 transition hover:text-moss-700">📷 Lägg upp den första bilden</a>
+				{/if}
+			</section>
+
+			<section>
+				{@render head('Att göra och handla', '/listor', 'Visa alla listor')}
 				{#if data.mine.length}
 					<div class="card divide-y divide-stone-100 dark:divide-white/5">
 						{#each data.mine as i}
@@ -139,6 +148,7 @@
 						{/each}
 					</div>
 				{:else}
+					<p class="mb-3 text-sm text-stone-500">Inget bråttom den närmaste veckan. Så här ser listorna ut:</p>
 					<div class="grid grid-cols-2 gap-3 sm:grid-cols-3">
 						{#each data.lists as l}
 							<a href="/listor/{l.id}" class="card p-4 transition hover:-translate-y-0.5">
@@ -151,31 +161,55 @@
 				{/if}
 			</section>
 
-			<section>
-				<div class="mb-3 flex items-center justify-between">
-					<h2 class="text-xl font-semibold">Senaste berättelser</h2>
-					<a href="/berattelser" class="btn-ghost text-moss-600">Alla <ArrowRight size={16} /></a>
-				</div>
-				{#if data.stories.length}
-					<div class="grid gap-5 sm:grid-cols-2">
-						{#each data.stories as s, i (s.id)}<StoryCard {s} big={i === 0} />{/each}
+			{#if data.weekly}
+				<section>
+					{@render head('Veckobrevet', null)}
+					<div class="card overflow-hidden">
+						<div class="flex items-center gap-3 bg-gradient-to-r from-sand-100 to-transparent px-5 py-4 dark:from-white/5">
+							<Mail size={20} class="text-ember-600" />
+							<div class="min-w-0 flex-1">
+								<h3 class="text-lg font-semibold">{data.weekly.title}</h3>
+								{#if data.weekly.week}<div class="text-xs text-stone-500">{data.weekly.week}</div>{/if}
+							</div>
+						</div>
+						<div class="prose-story relative px-5 pb-4 text-[15px] {letterOpen ? '' : 'max-h-44 overflow-hidden'}">
+							{@html data.weekly.html}
+							{#if !letterOpen}<div class="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-white dark:from-stone-900"></div>{/if}
+						</div>
+						<button class="flex w-full items-center justify-center gap-1 border-t border-stone-100 py-2.5 text-sm font-medium text-moss-700 dark:border-white/5" onclick={() => (letterOpen = !letterOpen)}>
+							{letterOpen ? 'Visa mindre' : 'Läs hela brevet'} <ChevronDown size={16} class="transition {letterOpen ? 'rotate-180' : ''}" />
+						</button>
 					</div>
-				{:else}
-					<a href="/berattelser/ny" class="card block p-8 text-center text-stone-500 transition hover:text-moss-700">✍️ Skriv den första reseberättelsen</a>
-				{/if}
-			</section>
+				</section>
+			{/if}
 		</div>
 
-		<aside class="flex flex-col gap-8">
+		<aside class="flex flex-col gap-10">
+			<section>
+				{@render head('Den här veckan', '/kalender', 'Kalendern')}
+				{#if data.upcoming.length}
+					<div class="card divide-y divide-stone-100 dark:divide-white/5">
+						{#each data.upcoming as e}
+							<div class="flex items-center gap-3 px-4 py-2.5">
+								<span class="h-8 w-1 rounded-full" style="background:{e.cals[0].color}"></span>
+								<div class="min-w-0 flex-1">
+									<div class="truncate text-sm font-medium">{e.title}</div>
+									<div class="text-xs text-stone-500">{e.allDay ? new Date(e.start + 'T12:00:00').toLocaleDateString('sv-SE', { weekday: 'short', day: 'numeric', month: 'short' }) + ' · heldag' : new Date(e.start).toLocaleString('sv-SE', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</div>
+								</div>
+							</div>
+						{/each}
+					</div>
+				{:else}
+					<a href="/kalender" class="card block p-5 text-sm text-stone-500">Inget i kalendern den närmaste veckan.</a>
+				{/if}
+			</section>
+
 			{#if data.trips?.length}
 				<section>
-					<div class="mb-3 flex items-center justify-between">
-						<h2 class="text-xl font-semibold">Kommande resor</h2>
-						<a href="/resor" class="btn-ghost text-moss-600" aria-label="Alla resor"><Plane size={17} /></a>
-					</div>
+					{@render head('Kommande resor', '/resor', 'Alla resor')}
 					<div class="flex flex-col gap-2">
 						{#each data.trips as t (t.id)}
-							<a href="/resor" class="card flex items-center gap-3 px-4 py-3 transition hover:shadow-md">
+							<a href={t.albumId ? `/resa/${t.albumId}` : '/resor'} class="card flex items-center gap-3 px-4 py-3 transition hover:shadow-md">
 								<span class="text-2xl leading-none">{t.emoji}</span>
 								<div class="min-w-0 flex-1">
 									<div class="truncate font-medium">{t.name}</div>
@@ -187,42 +221,38 @@
 					</div>
 				</section>
 			{/if}
+
+			{#if data.home}
+				<section>
+					{@render head('Huset just nu', '/hemma', 'Allt om huset')}
+					<a href="/hemma" class="card flex flex-wrap items-center gap-x-6 gap-y-3 px-5 py-4 transition hover:shadow-md">
+						{#if data.weather}<div><div class="text-xs text-stone-500">Ute</div><div class="text-lg font-semibold">{Math.round(data.weather.outdoor ?? data.weather.temp)}°</div></div>{/if}
+						<div><div class="text-xs text-stone-500">Elpris nu</div><div class="text-lg font-semibold">{data.home.priceNow != null ? Math.round(data.home.priceNow * 100) + ' öre' : '–'}</div></div>
+						{#if data.home.todayKr != null}<div><div class="text-xs text-stone-500">El idag</div><div class="text-lg font-semibold">{Math.round(data.home.todayKr)} kr</div></div>{/if}
+						{#if data.home.netDown?.length}<div class="flex items-center gap-1.5 rounded-full bg-red-50 px-2.5 py-1 text-sm font-medium text-red-700 dark:bg-red-500/10 dark:text-red-300"><span class="size-2 animate-pulse rounded-full bg-red-500"></span>{data.home.netDown.length === 1 ? `${data.home.netDown[0]} nere` : `${data.home.netDown.length} nätverksenheter nere`}</div>{/if}
+						<div class="flex w-full flex-wrap items-center gap-2">
+							{#each data.home.persons as p}
+								<span class="flex items-center gap-1.5 rounded-full px-2.5 py-1 text-sm {p.state === 'home' ? 'bg-moss-50 text-moss-800 dark:bg-moss-900/40 dark:text-moss-200' : 'bg-stone-100 text-stone-500 dark:bg-white/5'}"><span class="size-2 rounded-full {p.state === 'home' ? 'bg-moss-500' : 'bg-stone-300'}"></span>{p.name.split(' ')[0]} {p.state === 'home' ? 'hemma' : 'borta'}</span>
+							{/each}
+						</div>
+					</a>
+				</section>
+			{/if}
+
 			<section>
-				<div class="mb-3 flex items-center justify-between">
-					<h2 class="text-xl font-semibold">Närmaste dagarna</h2>
-					<a href="/kalender" class="btn-ghost text-moss-600" aria-label="Kalender"><CalendarDays size={17} /></a>
-				</div>
-				{#if data.upcoming.length}
-					<div class="card divide-y divide-stone-100 dark:divide-white/5">
-						{#each data.upcoming as e}
-							<div class="flex items-center gap-3 px-4 py-2.5">
-								<span class="h-8 w-1 rounded-full" style="background:{e.cals[0].color}"></span>
-								<div class="min-w-0 flex-1">
-									<div class="truncate text-sm font-medium">{e.title}</div>
-									<div class="text-xs text-stone-500">{e.allDay ? new Date(e.start + 'T12:00:00').toLocaleDateString('sv-SE', { weekday: 'short' }) + ' · heldag' : new Date(e.start).toLocaleString('sv-SE', { weekday: 'short', hour: '2-digit', minute: '2-digit' })}</div>
-								</div>
-							</div>
+				{@render head('Fäst från Praktiskt', '/praktiskt', 'Praktiskt')}
+				{#if data.pinned.length}
+					<div class="flex flex-col gap-2">
+						{#each data.pinned as n}
+							<a href="/praktiskt/anteckning/{n.id}" class="card flex items-center gap-3 bg-amber-50/70 px-4 py-3 transition hover:-translate-y-0.5 dark:bg-amber-950/20">
+								<Pin size={15} class="fill-amber-500 text-amber-500" />
+								<span class="truncate font-medium">{n.title}</span>
+							</a>
 						{/each}
 					</div>
 				{:else}
-					<a href="/kalender" class="card block p-5 text-sm text-stone-500">Inget i kalendern idag eller imorgon.</a>
+					<a href="/praktiskt" class="card block p-5 text-sm text-stone-500">Fäst viktiga anteckningar (wifi, larmkoder, sopschema) under Praktiskt så syns de här.</a>
 				{/if}
-			</section>
-			<section>
-			<h2 class="mb-3 text-xl font-semibold">Fäst</h2>
-			{#if data.pinned.length}
-				<div class="flex flex-col gap-2">
-					{#each data.pinned as n}
-						<a href="/praktiskt/anteckning/{n.id}" class="card flex items-center gap-3 bg-amber-50/70 px-4 py-3 transition hover:-translate-y-0.5 dark:bg-amber-950/20">
-							<Pin size={15} class="fill-amber-500 text-amber-500" />
-							<span class="truncate font-medium">{n.title}</span>
-						</a>
-					{/each}
-				</div>
-			{:else}
-				<a href="/praktiskt" class="card block p-5 text-sm text-stone-500">Fäst viktiga anteckningar (wifi, larmkoder, sopschema) under Praktiskt så syns de här.</a>
-			{/if}
-			<a href="/praktiskt" class="btn-ghost mt-2 justify-start text-moss-600 lg:hidden"><Lightbulb size={16} /> Allt under Praktiskt</a>
 			</section>
 		</aside>
 	</div>

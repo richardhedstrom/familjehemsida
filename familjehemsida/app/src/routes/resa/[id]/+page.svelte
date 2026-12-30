@@ -1,9 +1,9 @@
 <script>
 	import { enhance } from '$app/forms';
-	import { Heart, MessageCircle, Images, Camera, Plus, Check, Bell, BellOff, ChevronDown } from '@lucide/svelte';
-	import { fmtDay } from '$lib/trips.js';
+	import { Heart, MessageCircle, Images, Camera, Plus, Check, Bell, BellOff, ChevronDown, ChevronRight, Plane, BedDouble, MapPin, Info, CircleDashed, ListChecks, Lock, Users } from '@lucide/svelte';
+	import { fmtDay, nights } from '$lib/trips.js';
 	let { data, form } = $props();
-	let tab = $state('idag');
+	let tab = $state('berattelse');
 	let openStop = $state(null);
 	let asking = $state(false);
 	let optionCount = $state(3);
@@ -18,10 +18,11 @@
 				: `${st.total} dagar · ${data.photos} bilder`
 	);
 	const thumb = (u) => u?.replace('.webp', '_t.webp');
-	const TABS = [['idag', 'Senaste'], ['rutt', 'Rutten'], ['folj', 'Följ']];
+	const TABS = [['berattelse', 'Berättelsen'], ['plan', 'Planen'], ['packa', 'Packa']];
+	const icon = (t) => (t === 'flight' ? Plane : t === 'stay' ? BedDouble : MapPin);
 </script>
 
-<svelte:head><title>{data.album.title} · Resan live</title></svelte:head>
+<svelte:head><title>{data.album.title} · Resor</title></svelte:head>
 
 <div class="mx-auto -mt-6 max-w-xl lg:-mt-10">
 	<header class="relative -mx-4 h-64 overflow-hidden bg-moss-800 text-white sm:mx-0 sm:rounded-b-3xl">
@@ -38,21 +39,22 @@
 		</div>
 	</header>
 
-	<nav class="flex gap-2 py-3" aria-label="Vyer">
-		{#each TABS as [k, label]}<button class="chip min-h-11 {tab === k ? 'chip-on' : ''}" onclick={() => (tab = k)}>{label}</button>{/each}
-		<a href="/berattelser/dagens?album={data.album.id}" class="btn ml-auto min-h-11 px-3"><Camera size={17} /> Bild</a>
-	</nav>
-
-	{#if data.packLists?.length && st.phase === 'fore'}
-		<div class="mb-4 flex flex-wrap gap-2">
-			{#each data.packLists as l}
-				<a href="/listor/{l.id}" class="inline-flex items-center gap-2 rounded-full bg-sand-100 px-3 py-1.5 text-sm font-medium dark:bg-white/5">{l.emoji} {l.title.split(' · ')[0]} <span class="text-stone-500 tabular-nums">{l.done}/{l.total}</span></a>
-			{/each}
-		</div>
+	<a href="/resor" class="btn-ghost -ml-3 mt-3"><span aria-hidden="true">‹</span> Alla resor</a>
+	{#if data.resident}
+		<nav class="mb-1 grid grid-cols-3 gap-1 rounded-2xl bg-sand-100 p-1 dark:bg-white/5" aria-label="Delar av resan">
+			{#each TABS as [k, label]}<button class="min-h-11 rounded-xl text-sm font-semibold {tab === k ? 'bg-white shadow-sm dark:bg-white/10' : 'text-stone-500'}" onclick={() => (tab = k)}>{label}</button>{/each}
+		</nav>
+		<p class="mb-3 px-1 text-sm text-stone-500">
+			{tab === 'berattelse' ? (data.album.visibility === 'alla' ? 'Det här ser alla ni har bjudit in.' : 'Det här ser bara familjen. Ändra under Planen.') : tab === 'plan' ? 'Flyg, boende och det som inte är klart. Bara ni två ser planen.' : 'Packlistan och det som ska göras innan ni åker. Bara ni två ser den.'}
+		</p>
 	{/if}
 
-	{#if tab === 'idag'}
+	{#if tab === 'berattelse'}
 		<section class="flex flex-col gap-4 pb-6">
+			<div class="flex items-center justify-between gap-2 pt-2">
+				<h2 class="text-lg font-semibold">Senaste från resan</h2>
+				<a href="/berattelser/dagens?album={data.album.id}" class="btn min-h-11 px-3"><Camera size={17} /> Lägg upp en bild</a>
+			</div>
 			{#if data.today.length}
 				<div class="text-sm text-stone-500">{data.latestDay ? fmtDay(data.latestDay, { weekday: 'long', day: 'numeric', month: 'long' }) : ''}</div>
 				{#each data.today as p (p.id)}
@@ -113,12 +115,11 @@
 			{/if}
 
 			<a href="/berattelser?album={data.album.id}" class="flex items-center justify-between rounded-2xl bg-moss-50 px-4 py-3.5 font-semibold dark:bg-moss-500/10">
-				<span class="flex items-center gap-2"><Images size={18} /> Albumet {data.album.title} · {data.photos} bilder</span><span aria-hidden="true">›</span>
+				<span class="flex items-center gap-2"><Images size={18} /> Alla bilder från resan ({data.photos})</span><span aria-hidden="true">›</span>
 			</a>
-		</section>
-	{:else if tab === 'rutt'}
-		<section class="pb-6">
-			<p class="mb-4 text-sm text-stone-500">{data.trip.start && data.trip.end ? range(data.trip.start, data.trip.end) + ' · ' : ''}tryck på ett stopp</p>
+
+			<h2 class="mt-4 text-lg font-semibold">Rutten</h2>
+			<p class="-mt-3 text-sm text-stone-500">{data.trip.start && data.trip.end ? range(data.trip.start, data.trip.end) + ' · ' : ''}tryck på ett stopp för att se bilderna därifrån</p>
 			<ol>
 				{#each data.stops as s, i}
 					<li class="flex gap-3.5">
@@ -150,9 +151,7 @@
 					</li>
 				{/each}
 			</ol>
-		</section>
-	{:else}
-		<section class="flex flex-col gap-4 pb-6">
+
 			<div class="card flex flex-col gap-3 p-5">
 				<h2 class="font-display text-2xl">Följ resan</h2>
 				<p class="text-stone-600 dark:text-stone-400">Få ett mejl på kvällen med dagens bilder, när något har lagts upp. Högst ett om dagen.</p>
@@ -171,5 +170,74 @@
 			</div>
 			{#if !data.house}<p class="text-sm text-stone-500">Du ser bilderna, rutten och gissningarna. Var vi bor och datum framåt ser bara familjen.</p>{/if}
 		</section>
+	{:else if tab === 'plan'}
+		<section class="flex flex-col gap-4 pb-6">
+			<form method="POST" action="?/visibility" use:enhance class="card flex flex-col gap-3 p-4">
+				<h2 class="font-semibold">Vem kan följa resan?</h2>
+				<div class="grid grid-cols-2 gap-2">
+					<button name="v" value="huset" class="flex min-h-11 items-center justify-center gap-2 rounded-xl border px-3 text-sm font-medium {data.album.visibility !== 'alla' ? 'border-moss-600 bg-moss-50 dark:bg-moss-500/10' : 'border-stone-200 dark:border-white/10'}"><Lock size={15} /> Bara familjen</button>
+					<button name="v" value="alla" class="flex min-h-11 items-center justify-center gap-2 rounded-xl border px-3 text-sm font-medium {data.album.visibility === 'alla' ? 'border-moss-600 bg-moss-50 dark:bg-moss-500/10' : 'border-stone-200 dark:border-white/10'}"><Users size={15} /> Alla vi bjudit in</button>
+				</div>
+				<p class="text-sm text-stone-500">Gäller bilderna och rutten. Hotell och datum framåt ser bara familjen ändå.</p>
+			</form>
+			{#if !data.plan}
+				<div class="card p-6 text-center text-stone-500">Resan finns inte längre i resplanen från mejlen. Bilderna ligger kvar.</div>
+			{:else}
+				{#if data.plan.open.length}
+					<div class="rounded-2xl bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:bg-amber-500/10 dark:text-amber-200">
+						<div class="mb-1 font-semibold">Inte klart ännu</div>
+						{#each data.plan.open as o}<div class="flex items-start gap-2"><CircleDashed size={14} class="mt-0.5 shrink-0" />{o}</div>{/each}
+					</div>
+				{/if}
+				{#if data.plan.items.length}
+					<ol class="card relative px-5 py-4">
+						<span class="absolute top-6 bottom-6 left-[34px] w-px bg-stone-200 dark:bg-white/10"></span>
+						{#each data.plan.items as i}
+							{@const Icon = icon(i.type)}
+							<li class="relative flex gap-3 py-2">
+								<span class="z-10 flex size-7 shrink-0 items-center justify-center rounded-full {i.type === 'flight' ? 'bg-sky-100 text-sky-700 dark:bg-sky-500/20 dark:text-sky-300' : 'bg-moss-100 text-moss-700 dark:bg-moss-500/20 dark:text-moss-300'}"><Icon size={15} /></span>
+								<div class="min-w-0 flex-1">
+									<div class="text-xs font-medium text-stone-500">{fmtDay(i.date)}{i.time ? ` · ${i.time}` : ''}{i.type === 'stay' && i.end ? ` – ${fmtDay(i.end)} · ${nights(i.date, i.end)} ${nights(i.date, i.end) === 1 ? 'natt' : 'nätter'}` : ''}</div>
+									<div class="font-medium">{i.title}</div>
+									{#if i.detail}<div class="text-sm text-stone-500">{i.detail}</div>{/if}
+								</div>
+							</li>
+						{/each}
+					</ol>
+				{/if}
+				{#if data.plan.text}<p class="card p-4 text-sm whitespace-pre-line text-stone-600">{data.plan.text}</p>{/if}
+				{#if data.plan.notes.length}
+					<div class="flex flex-col gap-1 px-1 text-sm text-stone-500">{#each data.plan.notes as n}<div class="flex items-start gap-2"><Info size={14} class="mt-0.5 shrink-0" />{n}</div>{/each}</div>
+				{/if}
+				<p class="px-1 text-xs text-stone-400">Planen uppdateras av sig själv från resemejlen, morgon och eftermiddag.</p>
+			{/if}
+		</section>
+	{:else}
+		<section class="flex flex-col gap-3 pb-6">
+			{#if data.packLists.length}
+				{#each data.packLists as l}
+					{@const pct = l.total ? Math.round((l.done / l.total) * 100) : 0}
+					<a href="/listor/{l.id}" class="card flex items-center gap-3 px-4 py-3.5">
+						<span class="text-2xl">{l.emoji}</span>
+						<div class="min-w-0 flex-1">
+							<div class="font-semibold">{l.title.split(' · ')[0]}</div>
+							<div class="mt-1.5 h-1.5 overflow-hidden rounded-full bg-stone-200 dark:bg-white/10"><div class="h-full rounded-full bg-moss-500" style="width:{pct}%"></div></div>
+						</div>
+						<span class="text-sm text-stone-500 tabular-nums">{l.done} av {l.total}</span>
+						<ChevronRight size={18} class="text-stone-300" />
+					</a>
+				{/each}
+			{:else if data.hasTemplates && data.plan}
+				<div class="card flex flex-col gap-3 p-5">
+					<h2 class="font-semibold">Ingen packlista än</h2>
+					<p class="text-sm text-stone-500">Ett tryck skapar en packlista och en lista med saker att göra innan ni åker, med datum räknade från avresan. Mallarna ändrar du under Listor.</p>
+					<form method="POST" action="?/lists" use:enhance><button class="btn w-full justify-center"><ListChecks size={17} /> Skapa packlista</button></form>
+					{#if form?.listError}<p class="text-sm text-red-600">{form.listError}</p>{/if}
+				</div>
+			{:else}
+				<div class="card p-6 text-center text-stone-500">Packlistor går bara att skapa för resor som finns i resplanen.</div>
+			{/if}
+		</section>
 	{/if}
 </div>
+

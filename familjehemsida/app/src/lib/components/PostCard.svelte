@@ -16,7 +16,7 @@
 	<header class="flex items-center gap-3 px-4 py-3">
 		<Avatar user={author} size={36} />
 		<a href="/berattelser/{post.id}" class="min-w-0 flex-1 leading-tight">
-			<div class="flex items-center gap-2 text-sm font-semibold">{post.author_name ?? 'Okänd'}{#if isNew}<span class="rounded-full bg-ember-500 px-1.5 py-px text-[10px] font-bold tracking-wide text-white uppercase">Ny</span>{/if}</div>
+			<div class="flex items-center gap-2 text-sm font-semibold">{post.author_name ?? 'Okänd'}{#if isNew}<span class="rounded-full bg-ember-500 px-1.5 py-px text-[10px] font-bold tracking-wide text-white uppercase">Ny</span>{/if}{#if post.visibility === 'huset'}<span class="rounded-full bg-sand-100 px-2 py-px text-[11px] font-medium text-stone-600 dark:bg-white/10 dark:text-stone-300">Bara familjen</span>{/if}</div>
 			{#if post.place || (showAlbum && post.album_id !== 1)}<div class="flex items-center gap-1 truncate text-xs text-stone-500">{#if showAlbum && post.album_id !== 1}<span class="truncate">{post.album_emoji ?? '📁'} {post.album_title}</span>{#if post.place}<span>·</span>{/if}{/if}{#if post.place}<MapPin size={11} />{post.place}{/if}</div>{/if}
 		</a>
 		<time class="text-xs text-stone-400" title={fmtDate(post.created_at)}>{post.trip_date ? fmtDate(post.trip_date) : relative(post.created_at)}</time>

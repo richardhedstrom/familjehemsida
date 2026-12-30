@@ -12,5 +12,5 @@ export const isHouse = (u) => isResident(u) || u?.role === 'familj';
 export const HOUSE_ROLES = ['admin', 'boende', 'familj'];
 
 /** Sökvägar som bara boende får se. */
-export const RESIDENT_ONLY = ['/listor', '/praktiskt', '/hemma', '/kalender', '/resor', '/api/ha'];
+export const RESIDENT_ONLY = ['/listor', '/praktiskt', '/hemma', '/kalender', '/api/ha'];
 export const residentOnly = (path) => RESIDENT_ONLY.some((p) => path === p || path.startsWith(p + '/'));

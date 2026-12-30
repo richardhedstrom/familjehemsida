@@ -287,6 +287,10 @@ const migrations = [
 	INSERT INTO items (list_id, text, due_offset) VALUES ((SELECT id FROM lists WHERE template = 1 AND kind = 'todo'), 'Sänk värmen och sätt huset i borta-läge', -1);
 	INSERT INTO items (list_id, text, due_offset) VALUES ((SELECT id FROM lists WHERE template = 1 AND kind = 'todo'), 'Töm kylen och ta ut soporna', 0);
 	INSERT INTO items (list_id, text, due_offset) VALUES ((SELECT id FROM lists WHERE template = 1 AND kind = 'todo'), 'Lås och larma', 0);
+	`,
+	// Bilder: varje inlägg väljer själv vem som ser det (alla inbjudna eller bara familjen), utöver albumets nivå
+	`
+	ALTER TABLE stories ADD COLUMN visibility TEXT NOT NULL DEFAULT 'alla';
 	`
 ];
 

@@ -42,6 +42,7 @@
 		<div>
 			<div class="eyebrow">Gemensamt</div>
 			<h1 class="page-title">Kalender</h1>
+	<p class="lead">Era kalendrar på ett ställe. Med "Ny händelse" lägger du till något, och det hamnar också i Google Kalender.</p>
 		</div>
 		<div class="flex -space-x-2">
 			{#each data.connected.filter((c) => c.on_) as c}<Avatar user={c} size={32} />{/each}

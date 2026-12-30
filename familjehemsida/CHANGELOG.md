@@ -1,5 +1,12 @@
 # Ändringar
 
+## 0.18.0
+- Ny överblick: menyn heter Hem, Resor, Bilder, Listor och Mer. Under Mer ligger Kalender, Hemma, Praktiskt och Familjen, var och en med en kort förklaring.
+- Resor syns för alla (för gäster bara de resor ni delar). Varje resa har flikarna Berättelsen, Planen och Packa. Planen och packlistan ser bara ni som bor här. Nya resor får automatiskt en egen sida, som bara familjen ser tills ni ändrar det.
+- Bilder är vardagens bilder. För varje bild väljer du om alla ni bjudit in ska se den, eller bara familjen.
+- Startsidan har tydliga avsnitt: Just nu, Senaste bilderna, Att göra och handla, Veckobrevet, Den här veckan, Kommande resor, Huset just nu och Fäst. Gäster får en kort förklaring av hur sidan fungerar.
+- Varje sida har en mening under rubriken som säger vad man kan göra där.
+
 ## 0.17.1
 - Kameran: "Live" visar en ny bild varje sekund i stället för en ström som blev svart bakom Cloudflare. Bara mediumströmmen visas.
 - Mobilmenyn har fått "Mer" med Resor och Praktiskt, som inte gick att nå på telefonen.

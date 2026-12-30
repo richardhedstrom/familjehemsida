@@ -1,6 +1,6 @@
 // Album och vem som får se dem. All spärr sker här, på servern.
 import { db } from './db.js';
-import { isResident } from '../roles.js';
+import { isResident, isHouse } from '../roles.js';
 
 export const DEFAULT_ALBUM = 1;
 export const VISIBILITY = {
@@ -17,7 +17,14 @@ export function levels(user) {
 }
 const inList = (user) => levels(user).map((l) => `'${l}'`).join(',');
 /** SQL-villkor för inlägg (alias s) som användaren får se. */
-export const visibleSql = (user, alias = 's') => `${alias}.album_id IN (SELECT id FROM albums WHERE visibility IN (${inList(user)}))`;
+export const visibleSql = (user, alias = 's') =>
+	`(${alias}.album_id IN (SELECT id FROM albums WHERE visibility IN (${inList(user)})) AND ${alias}.visibility IN (${inList(user)}))`;
+/** Albumsfilter för det som bara är album (alias a). */
+export const albumVisibleSql = (user, alias = 'a') => `${alias}.visibility IN (${inList(user)})`;
+
+/** Vem ett nytt inlägg visas för: gäster delar alltid med alla, huset kan välja "bara familjen". */
+export const POST_VISIBILITY = { alla: 'Alla vi har bjudit in', huset: 'Bara familjen' };
+export const pickVisibility = (user, v) => (isHouse(user) && v === 'huset' ? 'huset' : 'alla');
 
 export function albums(user) {
 	return db
@@ -48,21 +55,21 @@ export function pickAlbum(user, value) {
 
 /** Får användaren hämta den här mediefilen? Filer som hör till inlägg följer albumets synlighet. */
 const mediaQ = db.prepare(
-	`SELECT DISTINCT s.album_id FROM stories s
+	`SELECT DISTINCT s.album_id, s.visibility FROM stories s
 	 WHERE s.cover = @u OR s.id IN (SELECT story_id FROM story_images WHERE url = @u OR poster = @u) OR instr(s.body, @f) > 0`
 );
 const visQ = db.prepare('SELECT visibility FROM albums WHERE id = ?');
 export function canSeeMedia(user, file) {
 	if (isResident(user)) return true;
 	const base = file.replace('_t.webp', '.webp');
-	const albumIds = mediaQ.all({ u: `/media/${base}`, f: base.replace(/\.\w+$/, '') }).map((r) => r.album_id);
-	if (!albumIds.length) return true; // husbilder, uppladdning som inte publicerats än
+	const rows = mediaQ.all({ u: `/media/${base}`, f: base.replace(/\.\w+$/, '') });
+	if (!rows.length) return true; // husbilder, uppladdning som inte publicerats än
 	const ok = levels(user);
-	return albumIds.some((id) => ok.includes(visQ.get(id)?.visibility));
+	return rows.some((r) => ok.includes(visQ.get(r.album_id)?.visibility) && ok.includes(r.visibility));
 }
 
 /** Användare som får se ett inlägg (för notiser och mejl). */
 export function canSeeStoryUser(storyId) {
-	const v = db.prepare('SELECT a.visibility FROM stories s JOIN albums a ON a.id = s.album_id WHERE s.id = ?').get(storyId)?.visibility ?? 'alla';
-	return (u) => levels(u).includes(v);
+	const r = db.prepare('SELECT a.visibility AS av, s.visibility AS sv FROM stories s JOIN albums a ON a.id = s.album_id WHERE s.id = ?').get(storyId) ?? { av: 'alla', sv: 'alla' };
+	return (u) => levels(u).includes(r.av) && levels(u).includes(r.sv);
 }
