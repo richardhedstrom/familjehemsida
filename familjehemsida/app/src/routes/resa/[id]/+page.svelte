@@ -3,7 +3,8 @@
 	import { Heart, MessageCircle, Images, Camera, Plus, Check, Bell, BellOff, ChevronDown, ChevronRight, Plane, BedDouble, MapPin, Info, CircleDashed, ListChecks, Lock, Users } from '@lucide/svelte';
 	import { fmtDay, nights } from '$lib/trips.js';
 	let { data, form } = $props();
-	let tab = $state('berattelse');
+	let tab = $state(data.resident && data.album.visibility === 'boende' ? 'plan' : 'berattelse');
+	const WHO = [['boende', 'Bara vi två', 'Ingen berättelse. Bilderna läggs i Bilder.'], ['huset', 'Familjen', 'Vi och barnen ser bilderna och rutten.'], ['alla', 'Alla', 'Alla vi bjudit in kan följa resan.']];
 	let openStop = $state(null);
 	let asking = $state(false);
 	let optionCount = $state(3);
@@ -41,11 +42,20 @@
 
 	<a href="/resor" class="btn-ghost -ml-3 mt-3"><span aria-hidden="true">‹</span> Alla resor</a>
 	{#if data.resident}
+		<form method="POST" action="?/visibility" use:enhance class="card mb-4 flex flex-col gap-2.5 p-4">
+			<h2 class="font-semibold">Vem ser resan?</h2>
+			<div class="grid grid-cols-3 gap-1.5">
+				{#each WHO as [v, label]}
+					<button name="v" value={v} class="flex min-h-11 items-center justify-center rounded-xl border px-1 text-sm font-medium whitespace-nowrap {data.album.visibility === v ? 'border-moss-600 bg-moss-50 text-moss-900 dark:bg-moss-500/10 dark:text-moss-100' : 'border-stone-200 text-stone-600 dark:border-white/10 dark:text-stone-300'}">{label}</button>
+				{/each}
+			</div>
+			<p class="text-sm text-stone-500">{WHO.find((w) => w[0] === data.album.visibility)?.[2] ?? ''} Hotell och datum framåt ser bara ni två.</p>
+		</form>
 		<nav class="mb-1 grid grid-cols-3 gap-1 rounded-2xl bg-sand-100 p-1 dark:bg-white/5" aria-label="Delar av resan">
 			{#each TABS as [k, label]}<button class="min-h-11 rounded-xl text-sm font-semibold {tab === k ? 'bg-white shadow-sm dark:bg-white/10' : 'text-stone-500'}" onclick={() => (tab = k)}>{label}</button>{/each}
 		</nav>
 		<p class="mb-3 px-1 text-sm text-stone-500">
-			{tab === 'berattelse' ? (data.album.visibility === 'alla' ? 'Det här ser alla ni har bjudit in.' : 'Det här ser bara familjen. Ändra under Planen.') : tab === 'plan' ? 'Flyg, boende och det som inte är klart. Bara ni två ser planen.' : 'Packlistan och det som ska göras innan ni åker. Bara ni två ser den.'}
+			{tab === 'berattelse' ? (data.album.visibility === 'boende' ? 'Resan är ingen berättelse just nu. Välj Familjen eller Alla ovan om ni vill dela den.' : 'Bilderna, rutten och gissningarna från resan.') : tab === 'plan' ? 'Flyg, boende och det som inte är klart. Bara ni två ser planen.' : 'Packlistan och det som ska göras innan ni åker. Bara ni två ser den.'}
 		</p>
 	{/if}
 
@@ -172,14 +182,6 @@
 		</section>
 	{:else if tab === 'plan'}
 		<section class="flex flex-col gap-4 pb-6">
-			<form method="POST" action="?/visibility" use:enhance class="card flex flex-col gap-3 p-4">
-				<h2 class="font-semibold">Vem kan följa resan?</h2>
-				<div class="grid grid-cols-2 gap-2">
-					<button name="v" value="huset" class="flex min-h-11 items-center justify-center gap-2 rounded-xl border px-3 text-sm font-medium {data.album.visibility !== 'alla' ? 'border-moss-600 bg-moss-50 dark:bg-moss-500/10' : 'border-stone-200 dark:border-white/10'}"><Lock size={15} /> Bara familjen</button>
-					<button name="v" value="alla" class="flex min-h-11 items-center justify-center gap-2 rounded-xl border px-3 text-sm font-medium {data.album.visibility === 'alla' ? 'border-moss-600 bg-moss-50 dark:bg-moss-500/10' : 'border-stone-200 dark:border-white/10'}"><Users size={15} /> Alla vi bjudit in</button>
-				</div>
-				<p class="text-sm text-stone-500">Gäller bilderna och rutten. Hotell och datum framåt ser bara familjen ändå.</p>
-			</form>
 			{#if !data.plan}
 				<div class="card p-6 text-center text-stone-500">Resan finns inte längre i resplanen från mejlen. Bilderna ligger kvar.</div>
 			{:else}
@@ -227,11 +229,14 @@
 						<ChevronRight size={18} class="text-stone-300" />
 					</a>
 				{/each}
+				{#if data.missingTemplates.length && data.plan}
+					<form method="POST" action="?/lists" use:enhance><button class="btn-ghost w-full justify-center border border-dashed border-stone-300 dark:border-white/15"><Plus size={16} /> Lägg till {data.missingTemplates.join(', ')}</button></form>
+				{/if}
 			{:else if data.hasTemplates && data.plan}
 				<div class="card flex flex-col gap-3 p-5">
 					<h2 class="font-semibold">Ingen packlista än</h2>
-					<p class="text-sm text-stone-500">Ett tryck skapar en packlista och en lista med saker att göra innan ni åker, med datum räknade från avresan. Mallarna ändrar du under Listor.</p>
-					<form method="POST" action="?/lists" use:enhance><button class="btn w-full justify-center"><ListChecks size={17} /> Skapa packlista</button></form>
+					<p class="text-sm text-stone-500">Ett tryck skapar en packlista var, en för det gemensamma och en lista med saker att göra innan ni åker, med datum räknade från avresan. Mallarna ändrar du under Listor.</p>
+					<form method="POST" action="?/lists" use:enhance><button class="btn w-full justify-center"><ListChecks size={17} /> Skapa packlistor</button></form>
 					{#if form?.listError}<p class="text-sm text-red-600">{form.listError}</p>{/if}
 				</div>
 			{:else}

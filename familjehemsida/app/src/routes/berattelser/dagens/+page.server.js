@@ -12,7 +12,7 @@ export async function load({ locals, url }) {
 		place = now?.place ?? '';
 	}
 	// Under en resa hamnar dagens bild i resan, annars i vardagens Bilder
-	const ongoing = tripAlbums(locals.user).find((a) => status(a.trip).phase === 'pagar');
+	const ongoing = tripAlbums(locals.user).find((a) => a.visibility !== 'boende' && status(a.trip).phase === 'pagar');
 	const albumId = pickAlbum(locals.user, url.searchParams.get('album') ?? ongoing?.id);
 	return { place, albums: albums(locals.user), albumId };
 }

@@ -22,7 +22,7 @@
 		<div class="eyebrow">Resor</div>
 		<h1 class="page-title">Våra resor</h1>
 		<p class="lead">
-			{#if data.resident}Varje resa har en berättelse med bilder som ni delar, en plan med flyg och boende, och en packlista. Planen och packlistan ser bara ni två.{:else}Följ med på våra resor. Tryck på en resa för att se bilderna, var vi är och för att gissa med i frågorna.{/if}
+			{#if data.resident}Varje resa har en berättelse med bilder som ni delar, en plan med flyg och boende, och en packlista. Planen och packlistan ser bara ni två. Ni väljer själva vilka resor som blir berättelser.{:else}Följ med på våra resor. Tryck på en resa för att se bilderna, var vi är och för att gissa med i frågorna.{/if}
 		</p>
 	</div>
 
@@ -52,8 +52,8 @@
 								</div>
 								<div class="text-sm text-stone-500">{when(t)}</div>
 								<div class="mt-auto flex flex-wrap items-center gap-x-3 gap-y-1 pt-1 text-xs text-stone-500">
-									<span>{t.posts ? `${t.posts} ${t.posts === 1 ? 'inlägg' : 'inlägg'}` : 'Inga bilder än'}</span>
-									{#if data.resident && t.visibility !== 'alla'}<span class="flex items-center gap-1"><Lock size={12} /> Bara familjen ser den</span>{/if}
+									{#if t.visibility !== 'boende' || t.posts}<span>{t.posts ? `${t.posts} inlägg` : 'Inga bilder än'}</span>{/if}
+									{#if data.resident}<span class="flex items-center gap-1">{#if t.visibility === 'boende'}<Lock size={12} /> Ingen berättelse{:else if t.visibility === 'huset'}<Lock size={12} /> Familjen ser den{:else}Alla ser den{/if}</span>{/if}
 									{#if t.open}<span class="flex items-center gap-1 text-amber-700 dark:text-amber-300"><CircleDashed size={12} /> {t.open} inte klart</span>{/if}
 									{#each t.lists as l}<span>{l.emoji} {l.done}/{l.total}</span>{/each}
 								</div>

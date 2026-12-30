@@ -1,10 +1,11 @@
 import { fail, redirect } from '@sveltejs/kit';
 import { db } from '$lib/server/db.js';
 import { str } from '$lib/server/util.js';
-import { importPackmall } from '$lib/server/packing.js';
+import { importPackmall, ensurePersonalPacking } from '$lib/server/packing.js';
 
 export async function load() {
 	await importPackmall().catch((e) => console.error('Packmall:', e.message));
+		ensurePersonalPacking();
 	const lists = db
 		.prepare(
 			`SELECT l.*, COUNT(i.id) AS total, COALESCE(SUM(i.done), 0) AS done

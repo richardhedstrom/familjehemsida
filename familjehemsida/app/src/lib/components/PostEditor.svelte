@@ -12,7 +12,7 @@
 	let { story = {}, form, submitLabel = 'Publicera', quick = false, action = undefined, albums = [], albumId = 1 } = $props();
 	let album = $state(albumId);
 	// Var bilden hör hemma: vardagens Bilder eller en resa. Inga andra album att välja bland.
-	const places = $derived(albums.filter((a) => a.id === 1 || a.isTrip || a.id === albumId));
+	const places = $derived(albums.filter((a) => a.id === 1 || (a.isTrip && a.visibility !== 'boende') || a.id === albumId));
 	const placeLabel = (a) => (a.isTrip ? `Resan ${a.title}` : a.id === 1 ? 'Bilder från vardagen' : a.title);
 	const house = $derived(isHouse(page.data.user));
 	const isTripAlbum = (id) => !!albums.find((a) => a.id === Number(id))?.isTrip;

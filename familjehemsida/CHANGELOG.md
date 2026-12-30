@@ -1,5 +1,10 @@
 # Ändringar
 
+## 0.19.0
+- "Vem ser resan?" ligger nu överst på varje resa: Bara vi två, Familjen eller Alla.
+- "Bara vi två" betyder att resan inte blir någon berättelse. Barn och gäster ser den inte, och bilder därifrån hamnar i Bilder. Ni har kvar planen och packlistan. Nya resor från mejlen börjar som "Bara vi två".
+- Varsin packlista: Richards gamla lista blir hans egen, varje boende får en egen, och "Gemensamt att packa" är för sådant som bara en behöver ta med. Under Packa på en resa kan de nya listorna läggas till med ett tryck.
+
 ## 0.18.0
 - Ny överblick: menyn heter Hem, Resor, Bilder, Listor och Mer. Under Mer ligger Kalender, Hemma, Praktiskt och Familjen, var och en med en kort förklaring.
 - Resor syns för alla (för gäster bara de resor ni delar). Varje resa har flikarna Berättelsen, Planen och Packa. Planen och packlistan ser bara ni som bor här. Nya resor får automatiskt en egen sida, som bara familjen ser tills ni ändrar det.

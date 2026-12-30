@@ -291,6 +291,13 @@ const migrations = [
 	// Bilder: varje inlägg väljer själv vem som ser det (alla inbjudna eller bara familjen), utöver albumets nivå
 	`
 	ALTER TABLE stories ADD COLUMN visibility TEXT NOT NULL DEFAULT 'alla';
+	`,
+	// Varsin packlista + resor som inte blir berättelser
+	`
+	ALTER TABLE lists ADD COLUMN owner_id INTEGER;
+	UPDATE albums SET visibility = 'boende'
+	 WHERE trip_uid IS NOT NULL AND trip_uid != '-' AND visibility = 'huset'
+	   AND NOT EXISTS (SELECT 1 FROM stories s WHERE s.album_id = albums.id);
 	`
 ];
 
