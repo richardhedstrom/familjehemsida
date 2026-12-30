@@ -1,5 +1,9 @@
 # Ändringar
 
+## 0.17.1
+- Kameran: "Live" visar en ny bild varje sekund i stället för en ström som blev svart bakom Cloudflare. Bara mediumströmmen visas.
+- Mobilmenyn har fått "Mer" med Resor och Praktiskt, som inte gick att nå på telefonen.
+
 ## 0.17.0
 - Borta-läge under Hemma: på av sig självt under resor och när ingen av er har varit hemma på 12 timmar, eller på och av för hand.
 - När det är på får de boende push och mejl om värmepumpen får fel eller slutar svara, en nätverksenhet går ner eller det blir kallare inne än gränsen (15° från början). Ett larm per problem och ett meddelande när det är bra igen. Knapp för testlarm.

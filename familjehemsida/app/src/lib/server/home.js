@@ -45,6 +45,14 @@ function network(e) {
 	};
 }
 
+// UniFi ger samma kamera i flera upplösningar: visa bara medium (eller den enda som finns).
+function preferMedium(cams) {
+	const base = (id) => id.replace(/_(high|medium|low)_resolution_channel(_insecure)?$/, '');
+	const groups = new Map();
+	for (const c of cams) groups.set(base(c.entity_id), [...(groups.get(base(c.entity_id)) ?? []), c]);
+	return [...groups.values()].map((g) => g.find((c) => /_medium_resolution/.test(c.entity_id)) ?? g[0]);
+}
+
 export async function house() {
 	if (!haAvailable()) return { available: false };
 	try {
@@ -56,7 +64,7 @@ export async function house() {
 			todayKwh: e.num(e.today),
 			energy: energySummary(e.num(e.meter) != null),
 			persons: e.persons.map((p) => ({ name: p.attributes.friendly_name, state: p.state, picture: p.attributes.entity_picture ? null : null })),
-			cameras: e.cameras.map((s) => ({ id: s.entity_id, name: s.attributes.friendly_name, state: s.state })),
+			cameras: preferMedium(e.cameras).map((s) => ({ id: s.entity_id, name: s.attributes.friendly_name.replace(/\s+(High|Medium|Low) resolution channel$/i, ''), state: s.state })),
 			pump: c && {
 				name: 'Värmepump',
 				mode: c.state,

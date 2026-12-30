@@ -12,6 +12,28 @@
 	const MODE_LABEL = { auto: 'Automatiskt', on: 'På', off: 'Av' };
 	const h = $derived(data.house);
 	let live = $state(null);
+	let frame = $state(null);
+	// "Live" = ny stillbild varje sekund. Nästa bild laddas klart innan den byts in, så rutan blir aldrig svart.
+	// (MJPEG-strömmen fastnade bakom Cloudflare.)
+	$effect(() => {
+		const id = live;
+		frame = null;
+		if (!id) return;
+		let stop = false, url = null;
+		const next = () => {
+			if (stop) return;
+			const img = new Image();
+			const started = Date.now();
+			img.onload = img.onerror = () => {
+				if (stop) return;
+				if (img.complete && img.naturalWidth) frame = img.src;
+				setTimeout(next, Math.max(0, 1000 - (Date.now() - started)));
+			};
+			img.src = `/api/ha/camera/${id}?t=${Date.now()}`;
+		};
+		next();
+		return () => (stop = true);
+	});
 	let tick = $state(Date.now());
 
 	onMount(() => {
@@ -185,7 +207,10 @@
 					<button class="btn-ghost" onclick={() => (live = live === c.id ? null : c.id)}>{live === c.id ? 'Stoppa' : 'Live'}</button>
 				</div>
 				{#if live === c.id}
-					<img src="/api/ha/camera/{c.id}?live=1" alt={c.name} class="aspect-video w-full bg-black object-contain" />
+					<div class="relative">
+						<img src={frame ?? `/api/ha/camera/${c.id}?t=${tick}`} alt={c.name} class="aspect-video w-full bg-stone-200 object-cover dark:bg-white/5" />
+						<span class="absolute top-3 left-3 flex items-center gap-1.5 rounded-full bg-black/55 px-2.5 py-1 text-xs font-medium text-white"><span class="size-2 animate-pulse rounded-full bg-red-500"></span>Live · ny bild varje sekund</span>
+					</div>
 				{:else}
 					<button class="block w-full" onclick={() => (live = c.id)} aria-label="Visa live">
 						<img src="/api/ha/camera/{c.id}?t={tick}" alt={c.name} class="aspect-video w-full bg-stone-200 object-cover dark:bg-white/5" loading="lazy" />

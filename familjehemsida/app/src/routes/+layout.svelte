@@ -2,7 +2,7 @@
 	import '../app.css';
 	import { page } from '$app/state';
 	import Avatar from '$lib/components/Avatar.svelte';
-	import { House, ListChecks, BookOpen, Lightbulb, Users, CalendarDays, Gauge, Plane } from '@lucide/svelte';
+	import { House, ListChecks, BookOpen, Lightbulb, Users, CalendarDays, Gauge, Plane, Menu, X } from '@lucide/svelte';
 	import { isResident } from '$lib/roles.js';
 	import { onMount } from 'svelte';
 	import { setupAutoRefresh } from '$lib/autorefresh.js';
@@ -32,6 +32,9 @@
 				]
 	);
 	const mobileNav = $derived(nav.filter((n) => !n.desktopOnly));
+	const moreNav = $derived(nav.filter((n) => n.desktopOnly));
+	let more = $state(false);
+	const moreActive = $derived(moreNav.some((n) => active(n.href)));
 	const active = (href) => (href === '/' ? page.url.pathname === '/' : page.url.pathname.startsWith(href));
 </script>
 
@@ -96,7 +99,16 @@
 
 		<!-- Bottenmeny (mobil) -->
 		<nav class="fixed inset-x-0 bottom-0 z-30 border-t border-stone-200/70 bg-white/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-lg lg:hidden dark:border-white/5 dark:bg-moss-950/90">
-			<div class="mx-auto grid max-w-md" style="grid-template-columns:repeat({mobileNav.length},minmax(0,1fr))">
+			{#if more}
+				<div class="border-b border-stone-200/70 px-4 py-3 dark:border-white/5">
+					<div class="mx-auto flex max-w-md flex-col gap-1">
+						{#each moreNav as item}
+							<a href={item.href} onclick={() => (more = false)} class="flex items-center gap-3 rounded-xl px-3 py-3 text-[15px] font-medium {active(item.href) ? 'bg-moss-100 text-moss-800 dark:bg-moss-800/60 dark:text-moss-200' : 'text-stone-700 dark:text-stone-200'}"><item.icon size={20} /> {item.label}</a>
+						{/each}
+					</div>
+				</div>
+			{/if}
+			<div class="mx-auto grid max-w-md" style="grid-template-columns:repeat({mobileNav.length + (moreNav.length ? 1 : 0)},minmax(0,1fr))">
 				{#each mobileNav as item}
 					<a href={item.href} class="flex flex-col items-center gap-1 py-2.5 text-[11px] font-medium transition {active(item.href) ? 'text-moss-700 dark:text-moss-300' : 'text-stone-500'}">
 						<span class="rounded-full px-3.5 py-1 transition {active(item.href) ? 'bg-moss-100 dark:bg-moss-800/60' : ''}">
@@ -105,6 +117,14 @@
 						{item.label}
 					</a>
 				{/each}
+				{#if moreNav.length}
+					<button onclick={() => (more = !more)} class="flex flex-col items-center gap-1 py-2.5 text-[11px] font-medium transition {more || moreActive ? 'text-moss-700 dark:text-moss-300' : 'text-stone-500'}">
+						<span class="rounded-full px-3.5 py-1 transition {more || moreActive ? 'bg-moss-100 dark:bg-moss-800/60' : ''}">
+							{#if more}<X size={21} />{:else}<Menu size={21} />{/if}
+						</span>
+						Mer
+					</button>
+				{/if}
 			</div>
 		</nav>
 	</div>
