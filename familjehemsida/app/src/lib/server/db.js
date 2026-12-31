@@ -298,7 +298,9 @@ const migrations = [
 	UPDATE albums SET visibility = 'boende'
 	 WHERE trip_uid IS NOT NULL AND trip_uid != '-' AND visibility = 'huset'
 	   AND NOT EXISTS (SELECT 1 FROM stories s WHERE s.album_id = albums.id);
-	`
+	`,
+	// Temat Huset blir allas (Richard 2026-12-31)
+	`DELETE FROM settings WHERE key = 'tema';`
 ];
 
 export function getSetting(key, fallback = null) {

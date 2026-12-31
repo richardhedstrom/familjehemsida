@@ -1,5 +1,8 @@
 # Ändringar
 
+## 0.21.0
+- Temat Huset gäller nu för alla, och sidan har en ny ikon ritad efter huset: vitt med rött tak, skorsten och staket mot blå himmel. De andra temana går fortfarande att prova under Familjen → Utseende.
+
 ## 0.20.2
 - Nytt tema att prova: Huset, med färgerna från huset i sommarsol (vitt, takrött och himmelsblått).
 

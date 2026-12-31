@@ -10,9 +10,9 @@ export function GET({ url, cookies, locals }) {
 	if (url.searchParams.get('alla')) {
 		if (!locals.user.isAdmin) error(403);
 		setSetting('tema', val);
-		cookies.delete('tema', { path: '/' });
+		cookies.delete('tema2', { path: '/' });
 	} else {
-		cookies.set('tema', val, { path: '/', httpOnly: true, sameSite: 'lax', secure: url.protocol === 'https:', maxAge: 60 * 60 * 24 * 365 });
+		cookies.set('tema2', val, { path: '/', httpOnly: true, sameSite: 'lax', secure: url.protocol === 'https:', maxAge: 60 * 60 * 24 * 365 });
 	}
 	const t = url.searchParams.get('till') ?? '/';
 	redirect(303, t.startsWith('/') && !t.startsWith('//') ? t : '/');
