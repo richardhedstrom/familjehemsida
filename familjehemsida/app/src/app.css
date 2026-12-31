@@ -135,3 +135,29 @@
 		@apply mt-1.5 max-w-xl text-[15px] leading-relaxed text-stone-500 dark:text-stone-400;
 	}
 }
+
+/* Färgteman (prova under Familjen). Bara variablerna byts. */
+html[data-tema='tradgard'] {
+	--color-moss-50: #f2f8ec; --color-moss-100: #e2efd5; --color-moss-200: #c6e0ad; --color-moss-300: #a3cb80;
+	--color-moss-400: #7fb257; --color-moss-500: #5f963b; --color-moss-600: #4a7a2d; --color-moss-700: #3d6526;
+	--color-moss-800: #2f4f1f; --color-moss-900: #26401a; --color-moss-950: #13220c;
+	--color-sand-50: #fffbf2; --color-sand-100: #fdf3df; --color-sand-200: #f8e6c4; --color-sand-300: #efd39c;
+	--color-ember-50: #fdf2f4; --color-ember-100: #fbe1e6; --color-ember-200: #f6c1cc; --color-ember-300: #ef93a7;
+	--color-ember-400: #e45f7f; --color-ember-500: #d33a62; --color-ember-600: #b3274c;
+}
+html[data-tema='delsjon'] {
+	--color-moss-50: #eef6f9; --color-moss-100: #d6e9f0; --color-moss-200: #aed3e1; --color-moss-300: #7fb7cc;
+	--color-moss-400: #4f97b2; --color-moss-500: #337b98; --color-moss-600: #28637e; --color-moss-700: #235368;
+	--color-moss-800: #1d4355; --color-moss-900: #183847; --color-moss-950: #0c1d26;
+	--color-sand-50: #fcfaf5; --color-sand-100: #f6f1e6; --color-sand-200: #ece2cc; --color-sand-300: #ddcca7;
+	--color-ember-50: #fff8eb; --color-ember-100: #feedc7; --color-ember-200: #fdd98a; --color-ember-300: #fbc152;
+	--color-ember-400: #f6a623; --color-ember-500: #e48a0c; --color-ember-600: #c06d06;
+}
+html[data-tema='hagen'] {
+	--color-moss-50: #fbf6ef; --color-moss-100: #f4e7d4; --color-moss-200: #e9cfa9; --color-moss-300: #dcb17a;
+	--color-moss-400: #cd9352; --color-moss-500: #b57937; --color-moss-600: #94602b; --color-moss-700: #784e25;
+	--color-moss-800: #603e1f; --color-moss-900: #4f341b; --color-moss-950: #2a1b0d;
+	--color-sand-50: #fdfaf4; --color-sand-100: #f8f1e4; --color-sand-200: #efe1c8; --color-sand-300: #e2cca5;
+	--color-ember-50: #eff5ff; --color-ember-100: #dce8fd; --color-ember-200: #bdd4fb; --color-ember-300: #93b8f7;
+	--color-ember-400: #6896f0; --color-ember-500: #4677e4; --color-ember-600: #335dc9;
+}

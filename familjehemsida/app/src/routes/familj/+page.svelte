@@ -7,6 +7,7 @@
 	import Avatar from '$lib/components/Avatar.svelte';
 	import NotifySettings from '$lib/components/NotifySettings.svelte';
 	import { ROLES, isResident } from '$lib/roles.js';
+	import { THEMES } from '$lib/themes.js';
 	import { relative } from '$lib/format.js';
 
 	let { data, form } = $props();
@@ -292,6 +293,25 @@
 					<a href="/visa-som?roll=gast" data-sveltekit-reload class="btn-ghost border border-stone-200 dark:border-white/10">👀 Som gäst</a>
 					<a href="/visa-som?roll=familj" data-sveltekit-reload class="btn-ghost border border-stone-200 dark:border-white/10">👀 Som barnen</a>
 				</div>
+			</section>
+		{/if}
+
+		{#if data.user.role === 'admin' || data.user.role === 'boende'}
+			<section id="utseende" class="card flex flex-col gap-3 p-5">
+				<h2 class="text-lg font-semibold">Utseende</h2>
+				<p class="text-sm text-stone-500">Prova ett färgtema. Bara du ser det tills {data.user.isAdmin ? 'du väljer "Använd för alla"' : 'en admin väljer det för alla'}.</p>
+				<div class="flex flex-col gap-2">
+					{#each Object.entries(THEMES) as [k, t]}
+						<a href="/tema?val={k}&till=/familj%23utseende" data-sveltekit-reload class="flex items-center gap-3 rounded-xl border px-3 py-2.5 {data.tema === k ? 'border-moss-600 bg-moss-50 dark:bg-moss-500/10' : 'border-stone-200 dark:border-white/10'}">
+							<span class="flex shrink-0 overflow-hidden rounded-lg">{#each t.swatch as c}<span class="size-6" style="background:{c}"></span>{/each}</span>
+							<span class="min-w-0 flex-1"><span class="block text-sm font-semibold">{t.name}{#if data.temaAlla === k} · <span class="font-normal text-stone-500">allas tema nu</span>{/if}</span><span class="block text-xs text-stone-500">{t.line}</span></span>
+							{#if data.tema === k}<Check size={18} class="text-moss-600" />{/if}
+						</a>
+					{/each}
+				</div>
+				{#if data.user.isAdmin && data.tema !== data.temaAlla}
+					<a href="/tema?val={data.tema}&alla=1&till=/familj%23utseende" data-sveltekit-reload class="btn self-start">Använd {THEMES[data.tema].name} för alla</a>
+				{/if}
 			</section>
 		{/if}
 

@@ -1,3 +1,4 @@
+import { THEMES, themeKey } from '$lib/themes.js';
 import { error, redirect } from '@sveltejs/kit';
 import { getSessionUser, SESSION_COOKIE, touchUser, userCount } from '$lib/server/auth.js';
 import { residentOnly, isResident } from '$lib/roles.js';
@@ -5,6 +6,7 @@ import { startEnergyTracking } from '$lib/server/energy.js';
 import { startWeekly } from '$lib/server/weekly.js';
 import { startDigest } from '$lib/server/digest.js';
 import { startAway } from '$lib/server/away.js';
+import { getSetting } from '$lib/server/db.js';
 import { env } from '$env/dynamic/private';
 
 export function init() {
@@ -50,7 +52,9 @@ export async function handle({ event, resolve }) {
 		}
 	}
 
-	const res = await resolve(event);
+	const tema = themeKey(event.cookies.get('tema') ?? getSetting('tema', 'mossa'));
+	event.locals.tema = tema;
+	const res = await resolve(event, { transformPageChunk: ({ html }) => html.replace('__TEMA__', tema).replace('__TEMAFARG__', THEMES[tema].meta) });
 	res.headers.set('X-Frame-Options', 'SAMEORIGIN');
 	res.headers.set('Referrer-Policy', 'same-origin');
 	res.headers.set('X-Content-Type-Options', 'nosniff');

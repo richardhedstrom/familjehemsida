@@ -1,5 +1,8 @@
 # Ändringar
 
+## 0.20.0
+- Prova nya färgteman under Familjen → Utseende: Trädgården, Delsjön och Hästhagen (plus nuvarande Mossa). Bara du ser ditt val tills en admin väljer "Använd för alla".
+
 ## 0.19.0
 - "Vem ser resan?" ligger nu överst på varje resa: Bara vi två, Familjen eller Alla.
 - "Bara vi två" betyder att resan inte blir någon berättelse. Barn och gäster ser den inte, och bilder därifrån hamnar i Bilder. Ni har kvar planen och packlistan. Nya resor från mejlen börjar som "Bara vi två".
