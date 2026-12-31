@@ -52,7 +52,7 @@ export async function handle({ event, resolve }) {
 		}
 	}
 
-	const tema = themeKey(event.cookies.get('tema2') ?? getSetting('tema', 'huset'));
+	const tema = themeKey(event.cookies.get('tema3') ?? getSetting('tema', 'hagen'));
 	event.locals.tema = tema;
 	const res = await resolve(event, { transformPageChunk: ({ html }) => html.replace('__TEMA__', tema).replace('__TEMAFARG__', THEMES[tema].meta) });
 	res.headers.set('X-Frame-Options', 'SAMEORIGIN');

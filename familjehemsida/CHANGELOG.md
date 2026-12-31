@@ -1,5 +1,8 @@
 # Ändringar
 
+## 0.21.1
+- Färgerna är nu Hästhagen för alla (honung, smörgult och sommarhimmel). Ikonen efter huset ligger kvar.
+
 ## 0.21.0
 - Temat Huset gäller nu för alla, och sidan har en ny ikon ritad efter huset: vitt med rött tak, skorsten och staket mot blå himmel. De andra temana går fortfarande att prova under Familjen → Utseende.
 
