@@ -154,10 +154,10 @@ html[data-tema='delsjon'] {
 	--color-ember-400: #f6a623; --color-ember-500: #e48a0c; --color-ember-600: #c06d06;
 }
 html[data-tema='hagen'] {
-	--color-moss-50: #fbf6ef; --color-moss-100: #f4e7d4; --color-moss-200: #e9cfa9; --color-moss-300: #dcb17a;
-	--color-moss-400: #cd9352; --color-moss-500: #b57937; --color-moss-600: #94602b; --color-moss-700: #784e25;
-	--color-moss-800: #603e1f; --color-moss-900: #4f341b; --color-moss-950: #2a1b0d;
-	--color-sand-50: #fdfaf4; --color-sand-100: #f8f1e4; --color-sand-200: #efe1c8; --color-sand-300: #e2cca5;
-	--color-ember-50: #eff5ff; --color-ember-100: #dce8fd; --color-ember-200: #bdd4fb; --color-ember-300: #93b8f7;
-	--color-ember-400: #6896f0; --color-ember-500: #4677e4; --color-ember-600: #335dc9;
+	--color-moss-50: #fff8ec; --color-moss-100: #fdecc9; --color-moss-200: #f9d696; --color-moss-300: #f2b95e;
+	--color-moss-400: #e89a36; --color-moss-500: #d47f1e; --color-moss-600: #bf6c17; --color-moss-700: #a85a17;
+	--color-moss-800: #864814; --color-moss-900: #6b3a12; --color-moss-950: #351c08;
+	--color-sand-50: #fffcf5; --color-sand-100: #fff4dc; --color-sand-200: #fde6b8; --color-sand-300: #f7d08a;
+	--color-ember-50: #eef7ff; --color-ember-100: #d8edff; --color-ember-200: #b3dbff; --color-ember-300: #80c2fb;
+	--color-ember-400: #4fa8f0; --color-ember-500: #2b8de0; --color-ember-600: #1f71c0;
 }

@@ -1,5 +1,8 @@
 # Ändringar
 
+## 0.20.1
+- Hästhagen är varmare och somrigare: honung, smörgult och klarblå sommarhimmel.
+
 ## 0.20.0
 - Prova nya färgteman under Familjen → Utseende: Trädgården, Delsjön och Hästhagen (plus nuvarande Mossa). Bara du ser ditt val tills en admin väljer "Använd för alla".
 
