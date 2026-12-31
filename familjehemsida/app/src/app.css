@@ -161,3 +161,11 @@ html[data-tema='hagen'] {
 	--color-ember-50: #eef7ff; --color-ember-100: #d8edff; --color-ember-200: #b3dbff; --color-ember-300: #80c2fb;
 	--color-ember-400: #4fa8f0; --color-ember-500: #2b8de0; --color-ember-600: #1f71c0;
 }
+html[data-tema='huset'] {
+	--color-moss-50: #fdf2f2; --color-moss-100: #fbe0e0; --color-moss-200: #f6c2c3; --color-moss-300: #ee9799;
+	--color-moss-400: #e2626a; --color-moss-500: #d23b44; --color-moss-600: #bf2a33; --color-moss-700: #a8222b;
+	--color-moss-800: #8a1e26; --color-moss-900: #6f1d23; --color-moss-950: #3a0b0f;
+	--color-sand-50: #fbfdff; --color-sand-100: #eef5fb; --color-sand-200: #dceaf6; --color-sand-300: #bcd6ee;
+	--color-ember-50: #eef7ff; --color-ember-100: #d8edff; --color-ember-200: #b3dbff; --color-ember-300: #80c2fb;
+	--color-ember-400: #4fa8f0; --color-ember-500: #2b8de0; --color-ember-600: #1f71c0;
+}

@@ -1,5 +1,8 @@
 # Ändringar
 
+## 0.20.2
+- Nytt tema att prova: Huset, med färgerna från huset i sommarsol (vitt, takrött och himmelsblått).
+
 ## 0.20.1
 - Hästhagen är varmare och somrigare: honung, smörgult och klarblå sommarhimmel.
 
