@@ -59,14 +59,26 @@
 					<button class="btn-ghost w-full justify-start">{shopping ? '📝 Gör till att göra-lista' : '🛒 Gör till inköpslista'}</button>
 				</form>
 				{/if}
+				{#if data.canDelete}
 				<form method="POST" action="?/deleteList" use:enhance onsubmit={(e) => { if (!confirm('Ta bort hela listan?')) e.preventDefault(); }}>
 					<button class="btn-danger w-full justify-start"><Trash2 size={16} /> Ta bort listan</button>
 				</form>
+				{/if}
 			</div>
 		{/if}
 	</div>
 </div>
 
+{#if data.resident && !template && !data.list.trip_uid}
+	<form method="POST" action="?/share" use:enhance class="mb-4 flex flex-wrap items-center gap-2 text-sm">
+		<span class="font-semibold">Vem ser listan?</span>
+		<div class="grid grid-cols-2 gap-1 rounded-xl bg-sand-100 p-1 dark:bg-white/5">
+			<button name="v" value="boende" class="min-h-9 rounded-lg px-3 font-medium {data.list.visibility !== 'huset' ? 'bg-white shadow-sm dark:bg-white/10' : 'text-stone-500'}">Vi två</button>
+			<button name="v" value="huset" class="min-h-9 rounded-lg px-3 font-medium {data.list.visibility === 'huset' ? 'bg-white shadow-sm dark:bg-white/10' : 'text-stone-500'}">Huset</button>
+		</div>
+		<span class="text-stone-500">{data.list.visibility === 'huset' ? 'Barnen hemma ser och kan skriva på listan.' : 'Bara ni två.'}</span>
+	</form>
+{/if}
 {#if template}
 	<p class="mb-4 rounded-xl bg-sand-100 px-4 py-3 text-sm text-stone-600 dark:bg-white/5 dark:text-stone-300">Det här är en <strong>mall</strong>. Den kopieras till varje resa när ni trycker på "Skapa listor" under Resor. Ändringar här gäller kommande resor, inte listor som redan är skapade.{#if data.list.kind === 'todo'} Ange hur många dagar före avresan varje sak ska vara klar, så får den ett datum.{/if}</p>
 {:else if data.list.trip_uid}

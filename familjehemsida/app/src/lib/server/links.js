@@ -7,7 +7,7 @@ import crypto from 'node:crypto';
 import { db } from './db.js';
 
 const DAYS = 180;
-export const LINK_ROLES = ['familj', 'gast'];
+export const LINK_ROLES = ['familj', 'nara', 'gast'];
 
 const linkRole = (userId) => {
 	const u = db.prepare("SELECT role FROM users WHERE id = ? AND status = 'active'").get(userId);

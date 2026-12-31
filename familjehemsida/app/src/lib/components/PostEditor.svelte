@@ -4,7 +4,7 @@
 	import { enqueue, processOutbox } from '$lib/outbox.svelte.js';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import { isHouse } from '$lib/roles.js';
+	import { isHouse, AUDIENCE, levels, audienceLabel } from '$lib/roles.js';
 	import { enhance } from '$app/forms';
 	import { ImagePlus, Loader2, MapPin, CalendarDays, X, ChevronLeft, ChevronRight, Play, Camera, BellRing } from '@lucide/svelte';
 
@@ -17,10 +17,14 @@
 	const house = $derived(isHouse(page.data.user));
 	const isTripAlbum = (id) => !!albums.find((a) => a.id === Number(id))?.isTrip;
 	let visTouched = $state(!!story.id);
-	let vis = $state(story.visibility ?? (isTripAlbum(albumId) ? 'alla' : 'huset'));
+	// Vem ser det här? Bara ringar man själv ser. Vardagsbilder: Nära är förvalt. I en resa styr resans val.
+	const choices = $derived(AUDIENCE.filter((a) => levels(page.data.user).includes(a.v)));
+	const defaultVis = () => (levels(page.data.user).includes('nara') ? 'nara' : 'alla');
+	let vis = $state(story.visibility ?? (isTripAlbum(albumId) ? 'alla' : defaultVis()));
+	const tripAlbum = $derived(albums.find((a) => a.id === Number(album) && a.isTrip));
 	$effect(() => {
 		const t = isTripAlbum(album);
-		if (!visTouched) vis = t ? 'alla' : 'huset';
+		if (!visTouched) vis = t ? 'alla' : defaultVis();
 	});
 	let notifyAll = $state(false);
 	const todayStr = new Date().toLocaleDateString('sv-SE');
@@ -169,23 +173,30 @@
 	{:else}
 		<input type="hidden" name="album_id" value={album} />
 	{/if}
-	{#if house}
+	{#if tripAlbum}
+		<input type="hidden" name="visibility" value="alla" />
+		<p class="rounded-xl bg-sand-100 px-4 py-3 text-sm text-stone-600 dark:bg-white/5 dark:text-stone-300"><b>Vem ser det här?</b> Samma som resan: {audienceLabel(tripAlbum.visibility)}.</p>
+	{:else if choices.length > 1}
 		<fieldset class="flex flex-col gap-2">
-			<legend class="mb-1.5 text-sm font-semibold">Vem får se det?</legend>
-			{#each [['alla', 'Alla vi har bjudit in', 'Vänner och familj'], ['huset', 'Bara familjen', 'Ni och barnen']] as [k, label, sub]}
-				<label class="flex cursor-pointer items-center gap-3 rounded-xl border px-4 py-3 {vis === k ? 'border-moss-500 bg-moss-50 dark:bg-moss-500/10' : 'border-stone-200 bg-white dark:border-white/10 dark:bg-white/[0.03]'}">
-					<input type="radio" name="visibility" value={k} bind:group={vis} onchange={() => (visTouched = true)} class="size-5" />
-					<span class="text-sm"><span class="block font-medium">{label}</span><span class="text-stone-500">{sub}</span></span>
-				</label>
-			{/each}
+			<legend class="mb-1.5 text-sm font-semibold">Vem ser det här?</legend>
+			<div class="grid gap-1.5" style="grid-template-columns:repeat({choices.length},minmax(0,1fr))">
+				{#each choices as c}
+					<label class="flex min-h-11 cursor-pointer items-center justify-center rounded-xl border px-1 text-sm font-medium whitespace-nowrap {vis === c.v ? 'border-moss-600 bg-moss-50 text-moss-900 dark:bg-moss-500/10 dark:text-moss-100' : 'border-stone-200 bg-white text-stone-600 dark:border-white/10 dark:bg-white/[0.03] dark:text-stone-300'}">
+						<input type="radio" name="visibility" value={c.v} bind:group={vis} onchange={() => (visTouched = true)} class="sr-only" />{c.label}
+					</label>
+				{/each}
+			</div>
+			<p class="text-sm text-stone-500">{choices.find((c) => c.v === vis)?.hint}.</p>
 		</fieldset>
+	{:else}
+		<input type="hidden" name="visibility" value="alla" />
 	{/if}
 	{#if quick}<input type="hidden" name="quick" value="1" />{/if}
 
 	{#if !story.id}
 		<label class="flex cursor-pointer items-start gap-3 rounded-xl border border-stone-200 bg-white px-4 py-3 dark:border-white/10 dark:bg-white/[0.03]">
 			<input type="checkbox" name="notify" bind:checked={notifyAll} class="mt-0.5 size-5 shrink-0" />
-			<span class="text-sm"><span class="flex items-center gap-1.5 font-medium"><BellRing size={15} /> Meddela alla</span><span class="text-stone-500">Alla som följer får en notis och ett mejl med bilden. Går också att göra senare, via ⋯ på inlägget.</span></span>
+			<span class="text-sm"><span class="flex items-center gap-1.5 font-medium"><BellRing size={15} /> Meddela dem som ser det</span><span class="text-stone-500">De som ser bilden får en notis och ett mejl. Går också att göra senare, via ⋯ på inlägget.</span></span>
 		</label>
 	{/if}
 

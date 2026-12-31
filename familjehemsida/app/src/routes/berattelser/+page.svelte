@@ -43,7 +43,7 @@
 		<div class="eyebrow">{data.album?.isTrip ? 'Resa' : 'Bilder'}</div>
 		<h1 class="page-title">{data.album ? `${data.album.emoji ?? ''} ${data.album.title}` : 'Bilder'}</h1>
 		<p class="lead">
-			{#if data.album?.isTrip}Alla bilder från resan, nyast först.{:else if isHouse(data.user)}Bilder från vardagen, nyast först. För varje bild väljer ni vem som får se den: alla ni har bjudit in, eller bara familjen.{:else}Bilder från vardagen som Richard och Jeanette delar med dig. Gilla med ♥ och skriv gärna en kommentar.{/if}
+			{#if data.album?.isTrip}Alla bilder från resan, nyast först.{:else if isHouse(data.user)}Bilder från vardagen, nyast först. För varje bild väljer ni vem som ser den: Vi två, Huset, Nära eller Alla.{:else}Bilder från vardagen som Richard och Jeanette delar med dig. Gilla med ♥ och skriv gärna en kommentar.{/if}
 		</p>
 	</div>
 	<div class="mb-5 flex gap-2">

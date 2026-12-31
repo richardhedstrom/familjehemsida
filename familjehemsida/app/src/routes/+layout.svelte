@@ -3,7 +3,7 @@
 	import { page } from '$app/state';
 	import Avatar from '$lib/components/Avatar.svelte';
 	import { House, ListChecks, Images, Lightbulb, Users, CalendarDays, Gauge, Plane, Menu, X } from '@lucide/svelte';
-	import { isResident } from '$lib/roles.js';
+	import { isResident, isHouse } from '$lib/roles.js';
 	import { onMount } from 'svelte';
 	import { setupAutoRefresh } from '$lib/autorefresh.js';
 	import { startOutbox } from '$lib/outbox.svelte.js';
@@ -31,6 +31,7 @@
 					{ href: '/', label: 'Hem', icon: House },
 					{ href: '/resor', label: 'Resor', icon: Plane },
 					{ href: '/berattelser', label: 'Bilder', icon: Images },
+					...(isHouse(data.user) ? [{ href: '/listor', label: 'Listor', icon: ListChecks }] : []),
 					{ href: '/familj', label: 'Familjen', icon: Users, mobileOnly: true }
 				]
 	);
@@ -91,8 +92,8 @@
 
 		{#if data.user.previewing}
 			<div class="sticky top-0 z-40 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 bg-ember-500 px-4 py-2 text-sm font-medium text-white shadow">
-				<span>👀 Du ser sidan som {data.user.previewing === 'gast' ? 'en gäst (vän/släkt)' : 'barnen (Familj)'}</span>
-				{#if data.user.previewing === 'gast'}<a href="/visa-som?roll=familj&till={encodeURIComponent(page.url.pathname)}" data-sveltekit-reload class="underline">Visa som barnen</a>{:else}<a href="/visa-som?roll=gast&till={encodeURIComponent(page.url.pathname)}" data-sveltekit-reload class="underline">Visa som gäst</a>{/if}
+				<span>👀 Du ser sidan som {data.user.previewing === 'gast' ? 'Vänner' : data.user.previewing === 'nara' ? 'Nära' : 'barnen (Huset)'} ser den</span>
+				{#each [['familj', 'Huset'], ['nara', 'Nära'], ['gast', 'Vänner']].filter(([r]) => r !== data.user.previewing) as [r, l]}<a href="/visa-som?roll={r}&till={encodeURIComponent(page.url.pathname)}" data-sveltekit-reload class="underline">Som {l}</a>{/each}
 				<a href="/visa-som?roll=av&till={encodeURIComponent(page.url.pathname)}" data-sveltekit-reload class="rounded-full bg-white px-3 py-0.5 text-ember-600">Avsluta</a>
 			</div>
 		{/if}

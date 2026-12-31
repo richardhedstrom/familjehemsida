@@ -1,5 +1,11 @@
 # Ändringar
 
+## 0.22.0
+- Fyra ringar: Vi två, Huset, Nära och Vänner. Ny ring Nära för släkt och närmaste vänner.
+- "Vem ser det här?" med samma fyra svar när man lägger upp bilder och väljer vem som ser en resa. Nya vardagsbilder är förvalda till Nära.
+- Barnen hemma ser bara listor ni delar med huset, och listor de själva skapar. Ny knapp "Vem ser listan?".
+- Familjen-sidan grupperad per ring, och "Visa som" för Huset, Nära och Vänner.
+
 ## 0.21.2
 - Ikonfilerna har fått nya namn, så att iPhone och webbläsare inte visar den gamla bergsikonen från sitt minne.
 

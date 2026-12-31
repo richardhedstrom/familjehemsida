@@ -4,7 +4,7 @@
 	import { fmtDay, nights } from '$lib/trips.js';
 	let { data, form } = $props();
 	let tab = $state(data.resident && data.album.visibility === 'boende' ? 'plan' : 'berattelse');
-	const WHO = [['boende', 'Bara vi två', 'Ingen berättelse. Bilderna läggs i Bilder.'], ['huset', 'Familjen', 'Vi och barnen ser bilderna och rutten.'], ['alla', 'Alla', 'Alla vi bjudit in kan följa resan.']];
+	const WHO = [['boende', 'Vi två', 'Ingen berättelse, bara plan och packlista. Bilder därifrån läggs i Bilder.'], ['huset', 'Huset', 'Vi två och barnen hemma ser bilderna och rutten.'], ['nara', 'Nära', 'Även släkt och närmaste vänner kan följa resan.'], ['alla', 'Alla', 'Alla vi har bjudit in kan följa resan.']];
 	let openStop = $state(null);
 	let asking = $state(false);
 	let optionCount = $state(3);
@@ -44,7 +44,7 @@
 	{#if data.resident}
 		<form method="POST" action="?/visibility" use:enhance class="card mb-4 flex flex-col gap-2.5 p-4">
 			<h2 class="font-semibold">Vem ser resan?</h2>
-			<div class="grid grid-cols-3 gap-1.5">
+			<div class="grid grid-cols-4 gap-1.5">
 				{#each WHO as [v, label]}
 					<button name="v" value={v} class="flex min-h-11 items-center justify-center rounded-xl border px-1 text-sm font-medium whitespace-nowrap {data.album.visibility === v ? 'border-moss-600 bg-moss-50 text-moss-900 dark:bg-moss-500/10 dark:text-moss-100' : 'border-stone-200 text-stone-600 dark:border-white/10 dark:text-stone-300'}">{label}</button>
 				{/each}
@@ -55,7 +55,7 @@
 			{#each TABS as [k, label]}<button class="min-h-11 rounded-xl text-sm font-semibold {tab === k ? 'bg-white shadow-sm dark:bg-white/10' : 'text-stone-500'}" onclick={() => (tab = k)}>{label}</button>{/each}
 		</nav>
 		<p class="mb-3 px-1 text-sm text-stone-500">
-			{tab === 'berattelse' ? (data.album.visibility === 'boende' ? 'Resan är ingen berättelse just nu. Välj Familjen eller Alla ovan om ni vill dela den.' : 'Bilderna, rutten och gissningarna från resan.') : tab === 'plan' ? 'Flyg, boende och det som inte är klart. Bara ni två ser planen.' : 'Packlistan och det som ska göras innan ni åker. Bara ni två ser den.'}
+			{tab === 'berattelse' ? (data.album.visibility === 'boende' ? 'Resan är ingen berättelse just nu. Välj Huset, Nära eller Alla ovan om ni vill dela den.' : 'Bilderna, rutten och gissningarna från resan.') : tab === 'plan' ? 'Flyg, boende och det som inte är klart. Bara ni två ser planen.' : 'Packlistan och det som ska göras innan ni åker. Bara ni två ser den.'}
 		</p>
 	{/if}
 

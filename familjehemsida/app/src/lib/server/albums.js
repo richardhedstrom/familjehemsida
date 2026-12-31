@@ -1,20 +1,10 @@
 // Album och vem som får se dem. All spärr sker här, på servern.
 import { db } from './db.js';
-import { isResident, isHouse } from '../roles.js';
+import { isResident, isHouse, levels, AUDIENCE } from '../roles.js';
 
 export const DEFAULT_ALBUM = 1;
-export const VISIBILITY = {
-	alla: 'Alla, även gäster',
-	huset: 'Huset (ni och barnen)',
-	boende: 'Bara ni som bor här'
-};
-
-/** Synlighetsnivåer en användare får se. */
-export function levels(user) {
-	if (isResident(user)) return ['alla', 'huset', 'boende'];
-	if (user?.role === 'familj') return ['alla', 'huset'];
-	return ['alla'];
-}
+export const VISIBILITY = Object.fromEntries(AUDIENCE.map((a) => [a.v, a.label]));
+export { levels };
 const inList = (user) => levels(user).map((l) => `'${l}'`).join(',');
 /** SQL-villkor för inlägg (alias s) som användaren får se. */
 export const visibleSql = (user, alias = 's') =>
@@ -22,9 +12,8 @@ export const visibleSql = (user, alias = 's') =>
 /** Albumsfilter för det som bara är album (alias a). */
 export const albumVisibleSql = (user, alias = 'a') => `${alias}.visibility IN (${inList(user)})`;
 
-/** Vem ett nytt inlägg visas för: gäster delar alltid med alla, huset kan välja "bara familjen". */
-export const POST_VISIBILITY = { alla: 'Alla vi har bjudit in', huset: 'Bara familjen' };
-export const pickVisibility = (user, v) => (isHouse(user) && v === 'huset' ? 'huset' : 'alla');
+/** Vem ett nytt inlägg visas för. Man kan bara dela med ringar man själv ser; vänner delar alltid med alla. */
+export const pickVisibility = (user, v) => (levels(user).includes(v) ? v : 'alla');
 
 export function albums(user) {
 	return db

@@ -9,7 +9,7 @@
 	let { data } = $props();
 	let letterOpen = $state(false);
 	const userById = $derived(Object.fromEntries(data.users.map((u) => [u.id, u])));
-	const residents = $derived(data.users.filter((u) => u.role !== 'gast'));
+	const residents = $derived(data.users.filter((u) => ['admin', 'boende', 'familj'].includes(u.role)));
 	const t = new Date().toLocaleDateString('sv-SE', { weekday: 'long', day: 'numeric', month: 'long' });
 	const today = t[0].toUpperCase() + t.slice(1);
 	const tone = { late: 'text-red-600', soon: 'text-amber-600', normal: 'text-stone-500' };

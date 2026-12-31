@@ -14,7 +14,7 @@
 	<div>
 		<div class="eyebrow">Gemensamt</div>
 		<h1 class="page-title">Listor</h1>
-	<p class="lead">Att göra-listor och inköpslistor som ni delar. Bocka av när något är klart. Längst ner finns mallarna för packlistor.</p>
+	<p class="lead">{#if data.resident}Att göra-listor och inköpslistor. En lista syns bara för er två tills ni delar den med huset, till exempel mathandlingen. Längst ner finns mallarna för packlistor.{:else}Listor som delas med alla som bor här. Skriv upp det som behövs och bocka av när det är klart. Listor du skapar ser alla i huset.{/if}</p>
 	</div>
 	<button class="btn" onclick={() => (open = !open)}><Plus size={18} /> Ny lista</button>
 </div>
@@ -33,7 +33,10 @@
 			<button type="button" onclick={() => { kind = 'shopping'; if (emoji === '📝') emoji = '🛒'; }} class="rounded-lg px-3 py-1.5 text-sm font-medium transition {kind === 'shopping' ? 'bg-white shadow-sm dark:bg-white/10' : 'text-stone-500'}">Inköpslista</button>
 			<button type="button" onclick={() => { kind = 'pack'; if (emoji === '📝') emoji = '🧳'; }} class="rounded-lg px-3 py-1.5 text-sm font-medium transition {kind === 'pack' ? 'bg-white shadow-sm dark:bg-white/10' : 'text-stone-500'}">Packlista</button>
 		</div>
-		<label class="flex items-center gap-2 text-sm text-stone-600"><input type="checkbox" name="template" value="1" class="size-4" /> Mall som kopieras till varje resa</label>
+		{#if data.resident}
+			<label class="flex items-center gap-2 text-sm text-stone-600"><input type="checkbox" name="visibility" value="huset" class="size-4" /> Dela med huset (barnen ser och kan skriva på listan)</label>
+			<label class="flex items-center gap-2 text-sm text-stone-600"><input type="checkbox" name="template" value="1" class="size-4" /> Mall som kopieras till varje resa</label>
+		{/if}
 		<div class="flex gap-2">
 			<input name="title" placeholder="T.ex. Packlista Fjällen" class="flex-1" required autofocus />
 			<button class="btn">Skapa</button>
@@ -43,7 +46,7 @@
 {/if}
 
 {#if data.lists.length === 0}
-	<div class="card p-10 text-center text-stone-500">Inga listor än. Skapa den första!</div>
+	<div class="card p-10 text-center text-stone-500">{data.resident ? 'Inga listor än. Skapa den första!' : 'Inga delade listor än. Skapa en med "Ny lista".'}</div>
 {:else}
 	<div class="grid gap-3 sm:grid-cols-2">
 		{#each data.lists as l}
@@ -51,7 +54,7 @@
 			<a href="/listor/{l.id}" class="card group flex items-center gap-4 p-4 transition hover:-translate-y-0.5 hover:shadow-md">
 				<div class="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-sand-100 text-2xl dark:bg-white/5">{l.emoji}</div>
 				<div class="min-w-0 flex-1">
-					<div class="truncate font-semibold">{l.title}</div>
+					<div class="flex items-center gap-2"><span class="truncate font-semibold">{l.title}</span>{#if data.resident && l.visibility === 'huset'}<span class="shrink-0 rounded-full bg-sand-100 px-2 py-px text-[11px] font-medium text-stone-600 dark:bg-white/10 dark:text-stone-300">Ser: Huset</span>{/if}</div>
 					<div class="mt-1.5 flex items-center gap-2.5">
 						<div class="h-1.5 flex-1 overflow-hidden rounded-full bg-stone-100 dark:bg-white/10">
 							<div class="h-full rounded-full bg-moss-500 transition-all" style="width:{pct}%"></div>

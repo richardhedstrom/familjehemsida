@@ -2,18 +2,19 @@ import { error, fail, redirect } from '@sveltejs/kit';
 import { db } from '$lib/server/db.js';
 import { int, str } from '$lib/server/util.js';
 import { sectionsFor } from '$lib/sections.js';
+import { guardList } from '$lib/server/lists.js';
+import { isResident } from '$lib/roles.js';
 
-export function load({ params }) {
-	const list = db.prepare('SELECT * FROM lists WHERE id = ?').get(params.id);
-	if (!list) error(404, 'Listan finns inte');
+export function load({ params, locals }) {
+	const list = guardList(locals.user, params.id);
 	const items = db
 		.prepare(
 			`SELECT * FROM items WHERE list_id = ?
 			 ORDER BY done, CASE WHEN done THEN -done_at END, due_date IS NULL, due_date, created_at`
 		)
 		.all(list.id);
-	const users = db.prepare('SELECT id, name, color FROM users ORDER BY name').all();
-	return { list, items, users };
+	const users = db.prepare("SELECT id, name, color FROM users WHERE status = 'active' AND role IN ('admin','boende','familj') ORDER BY name").all();
+	return { list, items, users, resident: isResident(locals.user), canDelete: isResident(locals.user) || list.created_by === locals.user.id };
 }
 
 const kindOf = (id) => db.prepare('SELECT kind, template FROM lists WHERE id = ?').get(id) ?? {};
@@ -29,7 +30,7 @@ const userId = (v) => {
 	return n && db.prepare('SELECT 1 FROM users WHERE id = ?').get(n) ? n : null;
 };
 
-export const actions = {
+const raw = {
 	add: async ({ request, params, locals }) => {
 		const f = await request.formData();
 		const text = str(f, 'text', { required: true, max: 500 });
@@ -84,8 +85,20 @@ export const actions = {
 		const k = ['shopping', 'pack'].includes(v) ? v : 'todo';
 		db.prepare('UPDATE lists SET kind = ? WHERE id = ?').run(k, params.id);
 	},
-	deleteList: async ({ params }) => {
+	share: async ({ params, request, locals }) => {
+		if (!isResident(locals.user)) error(403);
+		const v = (await request.formData()).get('v') === 'huset' ? 'huset' : 'boende';
+		db.prepare('UPDATE lists SET visibility = ? WHERE id = ? AND template = 0').run(v, params.id);
+	},
+	deleteList: async ({ params, locals }) => {
+		const l = db.prepare('SELECT created_by FROM lists WHERE id = ?').get(params.id);
+		if (!isResident(locals.user) && l?.created_by !== locals.user.id) error(403);
 		db.prepare('DELETE FROM lists WHERE id = ?').run(params.id);
 		redirect(303, '/listor');
 	}
 };
+
+// Varje åtgärd kontrollerar först att användaren får se listan.
+export const actions = Object.fromEntries(
+	Object.entries(raw).map(([k, fn]) => [k, (event) => (guardList(event.locals.user, event.params.id), fn(event))])
+);

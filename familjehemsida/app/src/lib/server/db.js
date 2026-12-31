@@ -302,7 +302,9 @@ const migrations = [
 	// Temat Huset blir allas (Richard 2026-12-31)
 	`DELETE FROM settings WHERE key = 'tema';`,
 	// Hästhagen blir allas (Richard 2026-12-31)
-	`DELETE FROM settings WHERE key = 'tema';`
+	`DELETE FROM settings WHERE key = 'tema';`,
+	// Fyra ringar: ny ring Nära. Listor är "Vi två" tills ni delar dem med huset.
+	`ALTER TABLE lists ADD COLUMN visibility TEXT NOT NULL DEFAULT 'boende';`
 ];
 
 export function getSetting(key, fallback = null) {

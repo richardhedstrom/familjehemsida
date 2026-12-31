@@ -6,7 +6,7 @@ import { housePhotos, loginPhotoEnabled } from '$lib/server/house.js';
 import { baseUrl, googleEnabled } from '$lib/server/google.js';
 import { int, str } from '$lib/server/util.js';
 import { testCalendar } from '$lib/server/calendar.js';
-import { ROLES } from '$lib/roles.js';
+import { ROLES, HOUSE_ROLES } from '$lib/roles.js';
 import { mergeUsers } from '$lib/server/users.js';
 import { getLink, ownedCalendars, chooseCalendar, unlink } from '$lib/server/gcal.js';
 import { isResident } from '$lib/roles.js';
@@ -18,10 +18,10 @@ const role = (v) => (v in ROLES ? v : 'gast');
 
 export async function load({ locals, url }) {
 	const members = db
-		.prepare("SELECT id, username, name, color, role, email, avatar_url, last_seen, password_hash != '' AS hasPassword FROM users WHERE status = 'active' ORDER BY role = 'gast', role = 'familj', name")
+		.prepare("SELECT id, username, name, color, role, email, avatar_url, last_seen, password_hash != '' AS hasPassword FROM users WHERE status = 'active' ORDER BY role = 'gast', role = 'nara', role = 'familj', name")
 		.all()
-		// Bara de som bor här ser alla som har tillgång. Övriga ser huset och sig själva.
-		.filter((m) => isResident(locals.user) || m.role !== 'gast' || m.id === locals.user.id)
+		// Bara ni två ser alla som har tillgång. Övriga ser huset och sig själva.
+		.filter((m) => isResident(locals.user) || HOUSE_ROLES.includes(m.role) || m.id === locals.user.id)
 		.map((m) => (isResident(locals.user) ? m : { id: m.id, name: m.name, color: m.color, role: m.role, avatar_url: m.avatar_url, username: m.id === locals.user.id ? m.username : undefined, email: m.id === locals.user.id ? m.email : undefined }));
 	const prefs = db.prepare('SELECT notify_posts, notify_comments, notify_email FROM users WHERE id = ?').get(locals.user.id);
 	const calendars = db.prepare('SELECT id, name, color, url FROM calendars WHERE user_id = ? ORDER BY id').all(locals.user.id).map((c) => ({ ...c, url: c.url.replace(/(private-)[^/]+/, '$1…') }));

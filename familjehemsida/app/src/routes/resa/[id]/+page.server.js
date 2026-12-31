@@ -42,7 +42,7 @@ export const actions = {
 	visibility: async ({ request, params, locals }) => {
 		if (!isResident(locals.user)) error(403);
 		const raw = (await request.formData()).get('v');
-		const v = ['alla', 'huset', 'boende'].includes(raw) ? raw : 'boende';
+		const v = ['alla', 'nara', 'huset', 'boende'].includes(raw) ? raw : 'boende';
 		db.prepare('UPDATE albums SET visibility = ? WHERE id = ?').run(v, Number(params.id));
 	},
 	vote: async ({ request, params, locals }) => {

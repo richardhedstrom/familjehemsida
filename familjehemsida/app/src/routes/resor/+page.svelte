@@ -1,6 +1,7 @@
 <script>
 	import { Luggage, ChevronRight, Lock, CircleDashed } from '@lucide/svelte';
 	import { fmtRange } from '$lib/trips.js';
+	import { audienceLabel } from '$lib/roles.js';
 	let { data } = $props();
 	const when = (t) =>
 		t.phase === 'pagar'
@@ -53,7 +54,7 @@
 								<div class="text-sm text-stone-500">{when(t)}</div>
 								<div class="mt-auto flex flex-wrap items-center gap-x-3 gap-y-1 pt-1 text-xs text-stone-500">
 									{#if t.visibility !== 'boende' || t.posts}<span>{t.posts ? `${t.posts} inlägg` : 'Inga bilder än'}</span>{/if}
-									{#if data.resident}<span class="flex items-center gap-1">{#if t.visibility === 'boende'}<Lock size={12} /> Ingen berättelse{:else if t.visibility === 'huset'}<Lock size={12} /> Familjen ser den{:else}Alla ser den{/if}</span>{/if}
+									{#if data.resident}<span class="flex items-center gap-1">{#if t.visibility === 'boende'}<Lock size={12} /> Ingen berättelse{:else}Ser: {audienceLabel(t.visibility)}{/if}</span>{/if}
 									{#if t.open}<span class="flex items-center gap-1 text-amber-700 dark:text-amber-300"><CircleDashed size={12} /> {t.open} inte klart</span>{/if}
 									{#each t.lists as l}<span>{l.emoji} {l.done}/{l.total}</span>{/each}
 								</div>

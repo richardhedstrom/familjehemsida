@@ -1,7 +1,7 @@
 import { THEMES, themeKey } from '$lib/themes.js';
 import { error, redirect } from '@sveltejs/kit';
 import { getSessionUser, SESSION_COOKIE, touchUser, userCount } from '$lib/server/auth.js';
-import { residentOnly, isResident } from '$lib/roles.js';
+import { residentOnly, isResident, houseOnly, isHouse } from '$lib/roles.js';
 import { startEnergyTracking } from '$lib/server/energy.js';
 import { startWeekly } from '$lib/server/weekly.js';
 import { startDigest } from '$lib/server/digest.js';
@@ -31,7 +31,7 @@ export async function handle({ event, resolve }) {
 	let user = getSessionUser(event.cookies.get(SESSION_COOKIE));
 	// "Visa som gäst/familj": boende kan se sidan med en annan rolls ögon. Allt (även spärrar) följer den rollen.
 	const as = event.cookies.get('visa_som');
-	if (user && isResident(user) && (as === 'gast' || as === 'familj')) user = { ...user, role: as, isAdmin: 0, realRole: user.role, previewing: as };
+	if (user && isResident(user) && ['gast', 'nara', 'familj'].includes(as)) user = { ...user, role: as, isAdmin: 0, realRole: user.role, previewing: as };
 	event.locals.user = user;
 	const p = event.url.pathname;
 
@@ -45,6 +45,10 @@ export async function handle({ event, resolve }) {
 			if (!match(p, PENDING_OK)) redirect(303, '/vantar');
 		} else {
 			touchUser(user.id);
+			if (houseOnly(p) && !isHouse(user)) {
+				if (event.request.method === 'GET' && !p.startsWith('/api/')) redirect(303, '/');
+				error(403, 'Bara för huset');
+			}
 			if (residentOnly(p) && !isResident(user)) {
 				if (event.request.method === 'GET' && !p.startsWith('/api/')) redirect(303, '/');
 				error(403, 'Bara för oss som bor här');

@@ -6,7 +6,7 @@
 	const CAL_COLORS = ['#2f5d46', '#c2663a', '#3b6ea5', '#8a5aa8', '#b08a2e'];
 	import Avatar from '$lib/components/Avatar.svelte';
 	import NotifySettings from '$lib/components/NotifySettings.svelte';
-	import { ROLES, isResident } from '$lib/roles.js';
+	import { ROLES, ROLE_HINT, HOUSE_ROLES, isResident } from '$lib/roles.js';
 	import { THEMES } from '$lib/themes.js';
 	import { relative } from '$lib/format.js';
 
@@ -20,8 +20,15 @@
 	let uploading = $state(0);
 	let fileInput;
 
-	const residents = $derived(data.members.filter((m) => m.role !== 'gast'));
-	const guests = $derived(data.members.filter((m) => m.role === 'gast'));
+	const RINGS = [
+		['Vi två', ['admin', 'boende'], 'Ser allt: kalender, inköp, resplaner och huset.'],
+		['Huset', ['familj'], 'Barnen som bor hemma. Ser det ni delar med huset, och listor ni har delat med dem.'],
+		['Nära', ['nara'], 'Övriga barn, barnbarn, syskon och närmaste vänner. Ser det ni delar med Nära eller Alla.'],
+		['Vänner', ['gast'], 'Övriga vänner och bekanta. Ser bara det ni delar med Alla.']
+	];
+	const ringsShown = $derived(RINGS.map(([t, roles, hint]) => [t, data.members.filter((m) => roles.includes(m.role)), hint]).filter(([, l]) => l.length));
+	const residents = $derived(data.members.filter((m) => HOUSE_ROLES.includes(m.role)));
+	const me = $derived(data.members.find((m) => m.id === data.user.id && !HOUSE_ROLES.includes(m.role)));
 	const daysLeft = (ts) => Math.max(0, Math.ceil((ts - Date.now() / 1000) / 86400));
 
 	async function copy(text) {
@@ -73,10 +80,10 @@
 			<form method="POST" action="?/setRole" use:enhance>
 				<input type="hidden" name="id" value={m.id} />
 				<select name="role" class="py-1.5 text-sm" onchange={(e) => e.currentTarget.form.requestSubmit()}>
-					{#each Object.entries(ROLES) as [k, v]}<option value={k} selected={m.role === k}>{v}</option>{/each}
+					{#each ['gast', 'nara', 'familj', 'boende', 'admin'] as k}<option value={k} selected={m.role === k}>{ROLES[k]}</option>{/each}
 				</select>
 			</form>
-			{#if m.role === 'familj' || m.role === 'gast'}
+			{#if m.role === 'familj' || m.role === 'nara' || m.role === 'gast'}
 				<button class="btn-ghost px-2 {m.link ? 'text-moss-600' : ''}" aria-label="Personlig länk" title="Personlig länk" onclick={() => { resetFor = null; mergeFor = null; linkOpen = linkOpen === m.id ? null : m.id; }}><Link2 size={16} /></button>
 			{/if}
 			<button class="btn-ghost px-2" aria-label="Sätt lösenord" onclick={() => { linkOpen = null; mergeFor = null; resetFor = resetFor === m.id ? null : m.id; }}><KeyRound size={16} /></button>
@@ -85,8 +92,8 @@
 				<input type="hidden" name="id" value={m.id} />
 				<button class="btn-danger px-2" aria-label="Ta bort"><Trash2 size={16} /></button>
 			</form>
-		{:else}
-			<span class="rounded-full bg-stone-100 px-2.5 py-1 text-xs font-medium text-stone-600 dark:bg-white/5 dark:text-stone-400">{ROLES[m.role]}</span>
+		{:else if isResident(data.user) || HOUSE_ROLES.includes(m.role)}
+			<span class="rounded-full bg-stone-100 px-2.5 py-1 text-xs font-medium text-stone-600 dark:bg-white/5 dark:text-stone-400">{isResident(data.user) ? ROLES[m.role] : 'Bor här'}</span>
 		{/if}
 	</div>
 	{#if linkOpen === m.id}
@@ -153,9 +160,10 @@
 							</div>
 							<form method="POST" action="?/approve" use:enhance class="flex gap-1.5">
 								<input type="hidden" name="id" value={p.id} />
-								<button name="role" value="gast" class="btn px-3 py-2">Godkänn som gäst</button>
-								<button name="role" value="familj" class="btn-ghost">Familj</button>
-								<button name="role" value="boende" class="btn-ghost">Boende</button>
+								<span class="text-xs text-stone-500">Godkänn som:</span>
+								<button name="role" value="gast" class="btn px-3 py-2">Vänner</button>
+								<button name="role" value="nara" class="btn-ghost">Nära</button>
+								<button name="role" value="familj" class="btn-ghost">Huset</button>
 							</form>
 							<form method="POST" action="?/reject" use:enhance>
 								<input type="hidden" name="id" value={p.id} />
@@ -174,9 +182,10 @@
 					<div class="grid gap-3 sm:grid-cols-[1fr_auto]">
 						<input name="name" placeholder="Namn, t.ex. Bodhi (valfritt)" />
 						<select name="role">
-							<option value="gast">Som vän/gäst</option>
-							<option value="familj">Som familj (barnen)</option>
-							<option value="boende">Som boende</option>
+							<option value="gast">Vänner – övriga vänner och bekanta</option>
+							<option value="nara">Nära – släkt och närmaste vänner</option>
+							<option value="familj">Huset – barnen som bor hemma</option>
+							<option value="boende">Vi två</option>
 						</select>
 					</div>
 					<label class="flex items-center gap-2 font-normal"><input type="checkbox" name="many" class="size-4" /> Länk för flera personer (giltig 7 dagar)</label>
@@ -214,16 +223,24 @@
 		<section>
 			{#if form?.memberOk}<p class="mb-3 rounded-xl bg-moss-50 px-4 py-2.5 text-sm text-moss-800 dark:bg-moss-900/40 dark:text-moss-200">{form.memberOk}</p>{/if}
 			{#if form?.memberError}<p class="mb-3 rounded-xl bg-red-50 px-4 py-2.5 text-sm text-red-700 dark:bg-red-950/40">{form.memberError}</p>{/if}
-			<h2 class="mb-3 text-xl font-semibold">Vi i huset</h2>
-			<div class="card divide-y divide-stone-100 dark:divide-white/5">
-				{#each residents as m (m.id)}{@render member(m)}{/each}
-			</div>
-			{#if guests.length}
-				<h2 class="mt-8 mb-3 text-xl font-semibold">{data.user.role === 'gast' ? 'Du' : 'Vänner & släkt'}</h2>
-				{#if data.user.role === 'admin' || data.user.role === 'boende'}<p class="-mt-2 mb-3 text-xs text-stone-500">Bara ni som bor här ser den här listan. Vänner ser huset och sig själva.</p>{/if}
+			{#if isResident(data.user)}
+				<p class="mb-4 text-sm text-stone-500">Alla som har tillgång, i fyra ringar. Varje ring ser också det som delas med ringarna längre ut. Bara ni två ser den här listan{data.user.isAdmin ? ', och ringen byter du i rutan till höger' : ''}.</p>
+				{#each ringsShown as [title, list, hint]}
+					<h2 class="mt-6 text-xl font-semibold first:mt-0">{title} <span class="text-base font-normal text-stone-400">({list.length})</span></h2>
+					<p class="mb-3 text-sm text-stone-500">{hint}</p>
+					<div class="card divide-y divide-stone-100 dark:divide-white/5">
+						{#each list as m (m.id)}{@render member(m)}{/each}
+					</div>
+				{/each}
+			{:else}
+				<h2 class="mb-3 text-xl font-semibold">Vi i huset</h2>
 				<div class="card divide-y divide-stone-100 dark:divide-white/5">
-					{#each guests as m (m.id)}{@render member(m)}{/each}
+					{#each residents as m (m.id)}{@render member(m)}{/each}
 				</div>
+				{#if me}
+					<h2 class="mt-8 mb-3 text-xl font-semibold">Du</h2>
+					<div class="card">{@render member(me)}</div>
+				{/if}
 			{/if}
 		</section>
 
@@ -290,8 +307,9 @@
 				<h2 class="text-lg font-semibold">Se sidan som andra ser den</h2>
 				<p class="text-sm text-stone-500">Bara du ser skillnaden. Avsluta när du vill med knappen högst upp.</p>
 				<div class="flex flex-wrap gap-2">
-					<a href="/visa-som?roll=gast" data-sveltekit-reload class="btn-ghost border border-stone-200 dark:border-white/10">👀 Som gäst</a>
-					<a href="/visa-som?roll=familj" data-sveltekit-reload class="btn-ghost border border-stone-200 dark:border-white/10">👀 Som barnen</a>
+					<a href="/visa-som?roll=familj" data-sveltekit-reload class="btn-ghost border border-stone-200 dark:border-white/10">👀 Som Huset (barnen)</a>
+					<a href="/visa-som?roll=nara" data-sveltekit-reload class="btn-ghost border border-stone-200 dark:border-white/10">👀 Som Nära</a>
+					<a href="/visa-som?roll=gast" data-sveltekit-reload class="btn-ghost border border-stone-200 dark:border-white/10">👀 Som Vänner</a>
 				</div>
 			</section>
 		{/if}
