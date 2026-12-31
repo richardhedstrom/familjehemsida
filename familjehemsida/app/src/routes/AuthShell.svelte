@@ -14,7 +14,7 @@
 	{/if}
 	<div class="w-full max-w-sm">
 		<div class="mb-8 flex flex-col items-center text-center {photo ? 'text-white drop-shadow-md' : ''}">
-			<img src="/icon.svg" alt="" class="mb-4 size-16 drop-shadow-sm" />
+			<img src="/ikon-hus.svg" alt="" class="mb-4 size-16 drop-shadow-sm" />
 			<h1 class="text-3xl font-semibold {photo ? '' : 'text-moss-900 dark:text-moss-100'}">{title}</h1>
 			{#if subtitle}<p class="mt-1.5 {photo ? 'text-white/85' : 'text-stone-500'}">{subtitle}</p>{/if}
 		</div>

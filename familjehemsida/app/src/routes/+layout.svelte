@@ -49,7 +49,7 @@
 		<!-- Sidomeny (desktop) -->
 		<aside class="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-stone-200/70 bg-white/60 px-4 py-6 backdrop-blur lg:flex dark:border-white/5 dark:bg-black/20">
 			<a href="/" class="mb-8 flex items-center gap-3 px-2">
-				<img src="/icon.svg" alt="" class="size-10" />
+				<img src="/ikon-hus.svg" alt="" class="size-10" />
 				<div>
 					<div class="font-display text-lg leading-tight font-semibold text-moss-900 dark:text-moss-100">Gundla mosse</div>
 					<div class="text-xs text-stone-500">Familjens sida</div>
@@ -83,7 +83,7 @@
 		<!-- Topprad (mobil) -->
 		<header class="sticky top-0 z-30 flex items-center justify-between border-b border-stone-200/60 bg-sand-50/85 px-4 pt-[env(safe-area-inset-top)] backdrop-blur-lg lg:hidden dark:border-white/5 dark:bg-moss-950/85">
 			<a href="/" class="flex h-14 items-center gap-2.5">
-				<img src="/icon.svg" alt="" class="size-8" />
+				<img src="/ikon-hus.svg" alt="" class="size-8" />
 				<span class="font-display text-lg font-semibold text-moss-900 dark:text-moss-100">Gundla mosse</span>
 			</a>
 			<a href="/familj" aria-label="Familj och konto" class="relative"><Avatar user={data.user} size={34} />{#if data.pending}<span class="absolute -top-0.5 -right-0.5 size-3 rounded-full bg-ember-500 ring-2 ring-white"></span>{/if}</a>

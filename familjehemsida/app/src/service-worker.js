@@ -35,8 +35,8 @@ self.addEventListener('push', (e) => {
 	e.waitUntil(
 		self.registration.showNotification(d.title ?? 'Gundla mosse', {
 			body: d.body,
-			icon: '/icon-192.png',
-			badge: '/icon-192.png',
+			icon: '/ikon-hus-192.png',
+			badge: '/ikon-hus-192.png',
 			image: d.image,
 			data: { url: d.url ?? '/' },
 			tag: d.url

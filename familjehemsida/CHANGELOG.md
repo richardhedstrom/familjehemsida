@@ -1,5 +1,8 @@
 # Ändringar
 
+## 0.21.2
+- Ikonfilerna har fått nya namn, så att iPhone och webbläsare inte visar den gamla bergsikonen från sitt minne.
+
 ## 0.21.1
 - Färgerna är nu Hästhagen för alla (honung, smörgult och sommarhimmel). Ikonen efter huset ligger kvar.
 

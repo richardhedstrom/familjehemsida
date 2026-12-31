@@ -16,7 +16,7 @@ export function init() {
 	startAway();
 }
 
-const PUBLIC = ['/login', '/in', '/setup', '/inbjudan', '/auth', '/hus', '/manifest.webmanifest', '/service-worker.js'];
+const PUBLIC = ['/login', '/in', '/setup', '/inbjudan', '/auth', '/hus', '/app.webmanifest', '/apple-touch-icon.png', '/ikon-hus', '/service-worker.js'];
 const PENDING_OK = ['/vantar', '/logout'];
 // /visa-som måste nås även när man tittar som gäst
 const match = (p, list) => list.some((x) => p === x || p.startsWith(x + '/'));
